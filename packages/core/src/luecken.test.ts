@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eckenSchliessen, lueckenSchliessen, stummelEntfernen } from "./luecken";
+import { eckenSchliessen, lueckenSchliessen, sackgassenGesehen, stummelEntfernen } from "./luecken";
 import type { Piece } from "./pieces";
 
 const M = 1 / 111_195;
@@ -135,5 +135,39 @@ describe("stummelEntfernen an Ecken (26.11.2026: Lücken an Moltke-/Brauweilerst
     const b = stueck("b", 25, 50);
     const fixes = [0, 10, 20, 30].map((n) => fix(n));
     expect(stummelEntfernen([a, b], new Set(["a", "b"]), fixes).size).toBe(0);
+  });
+});
+
+describe("sackgassenGesehen (Michi, 29.11.2026: ganz kurze Sackgassen zählen beim Vorbeigehen)", () => {
+  const OST = 1 / 70_000;
+  const quer = (id: string, von: number, bis: number, nord = 100): Piece => ({
+    id,
+    kind: "street",
+    weight: 1,
+    lengthM: Math.abs(bis - von),
+    coords: [[6.83 + von * OST, 50.94 + nord * M], [6.83 + bis * OST, 50.94 + nord * M]],
+    mid: [6.83 + ((von + bis) / 2) * OST, 50.94 + nord * M],
+  });
+  const fix = (nord: number, ost = 0) => ({ lat: 50.94 + nord * M, lon: 6.83 + ost * OST, t: 0 });
+  const a = stueck("a", 0, 100);
+  const b = stueck("b", 100, 200);
+  const vorbei = [0, 20, 40, 60, 80, 100, 120, 140].map((n) => fix(n));
+
+  it("a dead end of 25 m counts when you pass its entrance", () => {
+    expect([...sackgassenGesehen([a, b, quer("kurz", 0, 25)], new Set(["a", "b"]), vorbei)]).toEqual(["kurz"]);
+  });
+
+  it("a longer dead end (two pieces, 50 m) must be walked", () => {
+    expect(sackgassenGesehen([a, b, quer("s1", 0, 25), quer("s2", 25, 50)], new Set(["a", "b"]), vorbei).size).toBe(0);
+  });
+
+  it("not when you did not pass the entrance", () => {
+    const weit = [0, 20, 40].map((n) => fix(n));
+    expect(sackgassenGesehen([a, b, quer("kurz", 0, 25)], new Set(["a", "b"]), weit).size).toBe(0);
+  });
+
+  it("not a short piece that leads on to another street (no dead end)", () => {
+    const weiter = { ...stueck("weiter", 100, 200), id: "weiter", coords: [[6.83 + 25 * OST, 50.94 + 100 * M], [6.83 + 25 * OST, 50.94 + 200 * M]] as Piece["coords"] };
+    expect(sackgassenGesehen([a, b, quer("kurz", 0, 25), weiter], new Set(["a", "b"]), vorbei).size).toBe(0);
   });
 });

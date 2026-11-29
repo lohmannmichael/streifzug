@@ -1,4 +1,4 @@
-import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel } from "./strassen";
@@ -20,7 +20,8 @@ import { stueckeDerKachel } from "./strassen";
 // 17 (29.11.2026): points around home left out.
 // 18 (29.11.2026): gaps on foot traced up to 300 m (was 150), with a time check.
 // 19 (29.11.2026): car only from about 35 km/h (cargo e-bike up to 25 km/h is a bike).
-const ABGLEICH_VERSION = 19;
+// 20 (29.11.2026): dead ends up to 30 m count when you pass their entrance.
+const ABGLEICH_VERSION = 20;
 
 interface Flaeche {
   id: string;
@@ -141,6 +142,8 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   for (const id of fahrbahnenErgaenzen(alle, aktivIds)) aktivIds.add(id);
   // Stubs: a short piece with a free end you never came near (Michi, 25.11.2026).
   for (const id of stummelEntfernen(alle, aktivIds, zuFuss)) aktivIds.delete(id);
+  // Short dead ends (up to 30 m) are seen from their entrance (Michi, 29.11.2026).
+  for (const id of sackgassenGesehen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   return { aktiv: alle.filter((p) => aktivIds.has(p.id)), gefahren: alle.filter((p) => !aktivIds.has(p.id) && gefahrenIds.has(p.id)) };
 }
 

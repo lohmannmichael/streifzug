@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Ganz kurze Sackgassen zählen beim Vorbeigehen
+- Michi: Ganz kurze Sackgassen dürfen beim Vorbeigehen zählen; längere muss man gehen
+- Neu (`sackgassenGesehen`, 4 Tests): Eine Gruppe nicht gegangener Straßenstücke von zusammen höchstens 30 m, die an einer Stelle an Gelb anschließt und sonst nirgends hinführt (kein Fußweg, keine Straße am Ende), zählt, wenn ein Punkt zu Fuß/Rad höchstens 20 m an die Einmündung herankam. Das gilt auch für den kurzen Rest einer fast ganz gegangenen Sackgasse
+- Mit Michis Daten der letzten Woche: keine Wirkung (kurze Stücke gehen dort fast immer in Fußwege über). Testwege: Ende des Kapellenhofwegs bis zum Wendehammer, Weiden 9,8 → 9,9 % in den Tests mit zurückverlegten Wegen. Abgleich-Version 20
+
 ## 29.11.2026: Auto ab Mitte 30, Lastenrad bleibt Rad
 - Michi: Auto ab Mitte 30; langsame Autofahrten sind nicht schlimm (er fährt kaum Auto); er fährt ein Lastenrad mit E-Antrieb
 - Neu (`splitLegs`): Ein Abschnitt ist Auto, wenn (a) 15 s und 150 m am Stück über 35 km/h, oder (b) mindestens dreimal und in 10 % der Zeit über 34 km/h von Punkt zu Punkt (Overland misst im Auto nur alle 11–30 s), oder (c) im Mittel ab 28 km/h. Das Lastenrad schafft höchstens etwa 25–27 km/h (Michis Fahrten). Das „Auto“ des iPhones allein zählt nicht mehr. Eine Fahrt (Stopps bis 5 min) mit einem Auto-Abschnitt wird ganz Auto, außer Fußstücken (bis 8 km/h)

@@ -189,3 +189,105 @@ export function stummelEntfernen(kandidaten: readonly Piece[], gesehen: Readonly
   }
   return raus;
 }
+
+/** A dead end this short is seen from its entrance (Michi, 29.11.2026). */
+export const SACKGASSE_SICHT_M = 30;
+/** You passed the entrance: a point at most this far from it. */
+const EINMUENDUNG_M = 20;
+
+/**
+ * Short dead ends (Michi, 29.11.2026: "ganz kurze Sackgassen können beim Vorbeigehen zählen, wenn sie
+ * länger sind, muss man reingehen"): a group of connected unwalked street pieces of at most 30 m in
+ * total that joins walked pieces at one place and otherwise ends nowhere (no other street or path
+ * there) counts when a point came within 20 m of where it joins. Returns the ids to add.
+ */
+export function sackgassenGesehen(kandidaten: readonly Piece[], gesehen: ReadonlySet<string>, fixes: readonly { lat: number; lon: number }[], grund?: (ids: string[], warum: string) => void): Set<string> {
+  const dazu = new Set<string>();
+  const offen = kandidaten.filter((p) => p.kind === "street" && !gesehen.has(p.id) && p.lengthM <= SACKGASSE_SICHT_M && p.coords.length > 1);
+  if (offen.length === 0 || fixes.length === 0) return dazu;
+  const lat0 = offen[0]!.coords[0]![1];
+  const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
+  const ky = 111_195;
+  const xy = (p: LonLat): [number, number] => [p[0] * kx, p[1] * ky];
+  const ZELLE = 25;
+  const z = (q: [number, number]) => `${Math.floor(q[0] / ZELLE)}:${Math.floor(q[1] / ZELLE)}`;
+  const umgebung = function* <T>(karte: Map<string, T[]>, q: [number, number]) {
+    const [cx, cy] = [Math.floor(q[0] / ZELLE), Math.floor(q[1] / ZELLE)];
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) yield* karte.get(`${cx + dx}:${cy + dy}`) ?? [];
+  };
+  // All segments of all pieces (any kind), to see what an end touches.
+  const segs = new Map<string, { id: string; a: [number, number]; b: [number, number] }[]>();
+  for (const p of kandidaten)
+    for (let i = 1; i < p.coords.length; i++) {
+      const a = xy(p.coords[i - 1]!);
+      const b = xy(p.coords[i]!);
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / ZELLE));
+      const zellen = new Set<string>();
+      for (let j = 0; j <= n; j++) zellen.add(z([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]));
+      for (const c of zellen) (segs.get(c) ?? segs.set(c, []).get(c)!).push({ id: p.id, a, b });
+    }
+  const abstand = (q: [number, number], a: [number, number], b: [number, number]) => {
+    const [sx, sy] = [b[0] - a[0], b[1] - a[1]];
+    const l = sx * sx + sy * sy;
+    const t = l > 0 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * sx + (q[1] - a[1]) * sy) / l)) : 0;
+    return Math.hypot(q[0] - a[0] - t * sx, q[1] - a[1] - t * sy);
+  };
+  /** Ids of other pieces touching a point (within 3 m). */
+  const beruehrt = (q: [number, number], ohne: string) => {
+    const ids = new Set<string>();
+    for (const s of umgebung(segs, q)) if (s.id !== ohne && abstand(q, s.a, s.b) <= ANSCHLUSS_M) ids.add(s.id);
+    return ids;
+  };
+  const offenIds = new Set(offen.map((p) => p.id));
+  const nachId = new Map(offen.map((p) => [p.id, p]));
+  const punkte = new Map<string, [number, number][]>();
+  for (const f of fixes) {
+    const q = xy([f.lon, f.lat]);
+    (punkte.get(z(q)) ?? punkte.set(z(q), []).get(z(q))!).push(q);
+  }
+  const besucht = new Set<string>();
+  for (const start of offen) {
+    if (besucht.has(start.id)) continue;
+    // The group of connected open short street pieces.
+    const gruppe: Piece[] = [];
+    const stapel = [start];
+    besucht.add(start.id);
+    let zuLang = false;
+    const anschluesse: [number, number][] = [];
+    let freieEnden = 0;
+    let fremd = false;
+    while (stapel.length) {
+      const p = stapel.pop()!;
+      gruppe.push(p);
+      for (const ende of [xy(p.coords[0]!), xy(p.coords[p.coords.length - 1]!)]) {
+        const ids = beruehrt(ende, p.id);
+        if (ids.size === 0) freieEnden++;
+        let anGesehen = false;
+        for (const id of ids) {
+          if (gesehen.has(id)) anGesehen = true;
+          else if (offenIds.has(id)) {
+            if (!besucht.has(id)) {
+              besucht.add(id);
+              stapel.push(nachId.get(id)!);
+            }
+          } else fremd = true; // another (unwalked, longer or path) piece: not a plain dead end
+        }
+        if (anGesehen) anschluesse.push(ende);
+      }
+    }
+    const laenge = gruppe.reduce((s, p) => s + p.lengthM, 0);
+    if (laenge > SACKGASSE_SICHT_M) zuLang = true;
+    if (zuLang || fremd || freieEnden !== 1 || anschluesse.length === 0) {
+      grund?.(gruppe.map((p) => p.id), zuLang ? "zu lang" : fremd ? "geht weiter" : anschluesse.length === 0 ? "kein Anschluss" : `freie Enden ${freieEnden}`);
+      continue;
+    }
+    // One place where it joins (all joins close together).
+    const [ax, ay] = anschluesse[0]!;
+    if (anschluesse.some(([x, y]) => Math.hypot(x - ax, y - ay) > 15)) continue;
+    let vorbei = false;
+    for (const q of umgebung(punkte, [ax, ay])) if (Math.hypot(q[0] - ax, q[1] - ay) <= EINMUENDUNG_M) vorbei = true;
+    if (vorbei) for (const p of gruppe) dazu.add(p.id);
+    else grund?.(gruppe.map((p) => p.id), "nicht vorbei");
+  }
+  return dazu;
+}
