@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Kurze Sackgasse zählt auch, wenn an der Einmündung Fußwege abgehen
+- Michi: Das Ende der Stichstraße östlich der Schulstraße (zwischen Am Clarenhof und Ostlandstraße) soll gelb sein
+- Ursache: Die letzten 18 m galten nicht als Sackgasse, weil an ihrer Einmündung zwei Fußwege abgehen („geht weiter“)
+- Neu (`sackgassenGesehen`, 2 Tests): Wege, die an der Einmündung (dort, wo die Sackgasse an Gelb anschließt) abgehen, zählen nicht als „geht weiter“; nur was am anderen Ende weiterführt. Mit Michis Wegen: genau dieses Stück kommt dazu, sonst nichts. Abgleich-Version 25
+
 ## 29.11.2026: Gespeicherte Wege mit den heutigen Regeln bereinigen (Bahnstraße blau)
 - Michi: Auf der Bahnstraße (Raabestraße bis Schützenweg) war er mit dem Rad bzw. zu Fuß, sie ist blau
 - Ursache: Der Weg vom 28.11. (16:13–16:19) war mit einzelnen GPS-Ausreißern (200–380 m weg und zurück, „70–370 km/h“) gespeichert, bevor der Ausreißer-Filter kam. Neue Punkte werden gefiltert, gespeicherte Wege nicht: ohne Filter wird das Stück eine Autofahrt

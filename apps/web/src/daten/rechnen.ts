@@ -25,7 +25,8 @@ import { stueckeDerKachel } from "./strassen";
 // 22 (29.11.2026): pieces end at junctions (also where the map data shares no node).
 // 23 (29.11.2026): bridges from home to the first point outside the home zone.
 // 24 (29.11.2026): paths beside the route that only the point matching found are left out.
-const ABGLEICH_VERSION = 24;
+// 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
+const ABGLEICH_VERSION = 25;
 
 interface Flaeche {
   id: string;

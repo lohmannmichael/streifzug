@@ -170,6 +170,16 @@ describe("sackgassenGesehen (Michi, 29.11.2026: ganz kurze Sackgassen zählen be
     const weiter = { ...stueck("weiter", 100, 200), id: "weiter", coords: [[6.83 + 25 * OST, 50.94 + 100 * M], [6.83 + 25 * OST, 50.94 + 200 * M]] as Piece["coords"] };
     expect(sackgassenGesehen([a, b, quer("kurz", 0, 25), weiter], new Set(["a", "b"]), vorbei).size).toBe(0);
   });
+
+  it("also when a footpath branches off at its entrance (Michi, 29.11.2026: Schulstraße)", () => {
+    const weg: Piece = { ...quer("weg", 0, -40), kind: "path" };
+    expect([...sackgassenGesehen([a, b, quer("rest", 0, 18), weg], new Set(["a", "b"]), vorbei)]).toEqual(["rest"]);
+  });
+
+  it("but not when a path goes on from its far end", () => {
+    const weg: Piece = { ...quer("weg", 18, 60), kind: "path" };
+    expect(sackgassenGesehen([a, b, quer("rest", 0, 18), weg], new Set(["a", "b"]), vorbei).size).toBe(0);
+  });
 });
 
 describe("lueckenZwischenWegen (Michi, 29.11.2026: Aachener Straße)", () => {

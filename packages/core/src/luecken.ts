@@ -262,15 +262,17 @@ export function sackgassenGesehen(kandidaten: readonly Piece[], gesehen: Readonl
       for (const ende of [xy(p.coords[0]!), xy(p.coords[p.coords.length - 1]!)]) {
         const ids = beruehrt(ende, p.id);
         if (ids.size === 0) freieEnden++;
-        let anGesehen = false;
+        // At the entrance (it joins walked pieces) other ways may branch off too (Michi, 29.11.2026:
+        // footpaths at a turn of the Schulstraße); they do not lead on from the dead end.
+        const anGesehen = [...ids].some((id) => gesehen.has(id));
         for (const id of ids) {
-          if (gesehen.has(id)) anGesehen = true;
-          else if (offenIds.has(id)) {
+          if (gesehen.has(id)) continue;
+          if (offenIds.has(id)) {
             if (!besucht.has(id)) {
               besucht.add(id);
               stapel.push(nachId.get(id)!);
             }
-          } else fremd = true; // another (unwalked, longer or path) piece: not a plain dead end
+          } else if (!anGesehen) fremd = true; // another (unwalked, longer or path) piece: not a plain dead end
         }
         if (anGesehen) anschluesse.push(ende);
       }
