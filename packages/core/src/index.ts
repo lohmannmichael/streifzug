@@ -29,3 +29,4 @@ export * from "./kartenstand";
 export * from "./drohne";
 export * from "./polaroid";
 export * from "./linie";
+export * from "./zuhause";

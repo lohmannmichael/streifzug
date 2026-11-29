@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { ausnahmeAufloesen, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
+import { ausnahmeAufloesen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
 import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds } from "./rechnen";
 import { kartenStandHolen, ortsName, stueckeDerKachel, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
@@ -188,6 +188,37 @@ const stueckNachId = new Map<string, Piece>();
 type Kopf = Omit<Streifzug, "fixes"> & { fixes: Fix[] | null; n: number };
 let andere: Promise<Map<string, Kopf>> | null = null;
 
+/**
+ * Home (Michi, 28.11.2026): where most ways of the last 60 days begin and end. Points around it
+ * are left out (matching and replay), so moving about in the house is not a way. Worked out once.
+ */
+let zuhause: Promise<LonLat | null> | null = null;
+function zuhauseHolen(): Promise<LonLat | null> {
+  zuhause ??= (async () => {
+    const seit = Date.now() - 60 * 86_400_000;
+    const enden: LonLat[] = [];
+    for (const k of (await andereLaden()).values()) {
+      if (k.startedAt < seit) continue;
+      const fixes = k.fixes ?? (await einenLaden(k.id))?.fixes ?? [];
+      if (fixes.length > 1) enden.push([fixes[0]!.lon, fixes[0]!.lat], [fixes.at(-1)!.lon, fixes.at(-1)!.lat]);
+    }
+    return zuhauseAus(enden);
+  })().catch(() => null);
+  return zuhause;
+}
+
+const strecke = (fixes: readonly Fix[]) => {
+  let m = 0;
+  for (let i = 1; i < fixes.length; i++) m += distanceM([fixes[i - 1]!.lon, fixes[i - 1]!.lat], [fixes[i]!.lon, fixes[i]!.lat]);
+  return m;
+};
+
+/** A way for the replay without the points at home; null if nothing is left of it. */
+function ohneHaus(fixes: Fix[], heim: LonLat | null): Fix[] | null {
+  const rest = ohneZuhause(fixes, heim);
+  return rest.length > 1 && strecke(rest) >= 50 ? rest : null;
+}
+
 /** The version of the map data, before any stored result is checked (offline: the one last used). */
 let kartenStandBekannt = "";
 async function kartenStandAktuell(): Promise<string> {
@@ -289,6 +320,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     ...eigene.map((e) => ({ id: e.id, von: e.t, bis: e.fixes?.at(-1)?.t ?? e.t, eigen: e })),
     ...zaehlende.map((k) => ({ id: k.id, von: k.startedAt, bis: k.endedAt ?? k.startedAt, eigen: null })),
   ];
+  const heim = await zuhauseHolen();
   const davorVon = async (id: string, von: number): Promise<Fix | undefined> => {
     let best: (typeof zeiten)[number] | null = null;
     for (const z of zeiten) if (z.id !== id && z.bis < von && von - z.bis <= 3 * 3600_000 && (!best || z.bis > best.bis)) best = z;
@@ -304,7 +336,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     // One broken outing must not stop all the others: it is skipped (and tried again next time).
     let r: Awaited<ReturnType<typeof abgleichen>>;
     try {
-      r = await abgleichen(s.fixes, s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0));
+      r = await abgleichen(ohneZuhause(s.fixes, heim), s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0));
     } catch (e) {
       console.warn("Weg übersprungen", s.id, e);
       uebersprungen.push(s.id);
@@ -527,8 +559,8 @@ async function antworten(a: Anfrage): Promise<void> {
       const wege: KurzWeg[] = [];
       for (const k of (await andereLaden()).values()) {
         if ((k.empfangenAm ?? k.endedAt ?? k.startedAt) <= a.seit) continue;
-        const fixes = k.fixes ?? (await einenLaden(k.id))?.fixes ?? [];
-        if (fixes.length > 1) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: k.distanceM, ...kurzMitArt(fixes, korrekturenJetzt[k.id]) });
+        const fixes = ohneHaus(k.fixes ?? (await einenLaden(k.id))?.fixes ?? [], await zuhauseHolen());
+        if (fixes) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: strecke(fixes), ...kurzMitArt(fixes, korrekturenJetzt[k.id]) });
       }
       return senden({ typ: "wege", nr: a.nr, wege });
     }
@@ -537,8 +569,8 @@ async function antworten(a: Anfrage): Promise<void> {
       const neueste = [...(await andereLaden()).values()].sort((x, y) => (y.endedAt ?? y.startedAt) - (x.endedAt ?? x.startedAt)).slice(0, a.anzahl);
       const wege: KurzWeg[] = [];
       for (const k of neueste) {
-        const fixes = k.fixes ?? (await einenLaden(k.id))?.fixes ?? [];
-        if (fixes.length > 1) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: k.distanceM, coords: kuerzen(fixes) });
+        const fixes = ohneHaus(k.fixes ?? (await einenLaden(k.id))?.fixes ?? [], await zuhauseHolen());
+        if (fixes) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: strecke(fixes), coords: kuerzen(fixes) });
       }
       return senden({ typ: "wege", nr: a.nr, wege });
     }

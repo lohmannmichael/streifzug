@@ -17,7 +17,8 @@ import { stueckeDerKachel } from "./strassen";
 // 14 (26.11.2026): a stub never goes on straight into a seen piece (corner pieces stay).
 // 15 (26.11.2026): crossings (short footways across a street) are left out.
 // 16 (29.11.2026): single GPS spikes dropped; pause bridges between two ways.
-const ABGLEICH_VERSION = 16;
+// 17 (29.11.2026): points around home left out.
+const ABGLEICH_VERSION = 17;
 
 interface Flaeche {
   id: string;

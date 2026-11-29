@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 29.11.2026: Zuhause erkennen, Bewegung im Haus ignorieren
+- Michi: Die Heimatadresse soll erkannt werden; dort keine Aufzeichnung, kein Rückblick für Bewegung im Haus (die Straßen drumherum sind ohnehin gegangen)
+- Zuhause = der Ort, an dem die meisten Wege der letzten 60 Tage beginnen und enden (mindestens 6 Enden und ein Viertel aller innerhalb von 80 m; `zuhauseAus`, 4 Tests mit `ohneZuhause`). Mit Michis Daten: in Weiden, wo fast alle Wege enden
+- Punkte bis 60 m ums Zuhause zählen nicht mehr (Abgleich) und werden im Rückblick/Polaroid nicht gezeigt; bleibt von einem Weg weniger als 50 m übrig, erscheint er gar nicht (z. B. 28.11. 18:35, vier Punkte im Haus). Die Pausen-Brücke darf vom Zuhause aus nachzeichnen (die Straße vor dem Haus)
+- Overland zeichnet weiter auf (die App kann Overland nicht steuern); die Punkte werden nur ignoriert. Die Geofence-Einstellung in Overland bleibt die beste Akku-Hilfe
+- Abgleich-Version 17
+
 ## 29.11.2026: GPS-Zacken raus, Pausen-Brücke (Danziger Straße)
 - Michi: Ein kurzes Stück zu Fuß war blau (Raabestraße/Schützenweg, 28.11.); die Danziger Straße fehlte („wo ich hingehe, muss ich auch wieder wegkommen“). Mit Michis Punkten der letzten 6 Tage geprüft (nur lesend)
 - Blau: Am 28.11. um 16:14:02 kam ein einzelner Punkt 200 m weit weg und sofort zurück (unter 50 m/s, daher nicht gefiltert); das sah wie 18 m/s aus und machte 847 m zu einer Fahrt. Neu in `cleanFixes`: Ein Punkt, der über 60 m von beiden Nachbarn liegt, während diese nah beieinander liegen, fällt weg (2 Tests). Die Strecke ist jetzt zu Fuß, die Kilometer stimmen besser
