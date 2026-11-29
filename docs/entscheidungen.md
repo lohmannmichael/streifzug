@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Autobahn zählt nicht, das Schild sagt es
+- Michi: Zählt die Autobahnauffahrt (Weiden-Ost) zu den Prozenten? Sie soll auf der Karte sein, aber nicht zählen, und man soll sehen, ob eine Straße zählt
+- Antwort: Autobahnen, ihre Auf- und Abfahrten und Kraftfahrstraßen zählen schon jetzt nicht (sind keine Stücke) und stehen auf der Grundkarte
+- Neu: Tipp auf so eine Straße (ab Zoom 14) zeigt das Schild „Autobahnauffahrt / zählt nicht zu den Prozenten“ (bzw. Autobahn, Kraftfahrstraße). Erkannt über die Grundkarte (OpenMapTiles: class motorway, ramp; trunk mit expressway). Wege ohne Namen (z. B. Feldweg) haben jetzt die Art als Überschrift statt „ohne Namen“
+- Zählende Straßen zeigen beim Antippen wie bisher „gegangen am …“ bzw. „noch offen“
+
 ## 29.11.2026: Zuhause erkennen, Bewegung im Haus ignorieren
 - Michi: Die Heimatadresse soll erkannt werden; dort keine Aufzeichnung, kein Rückblick für Bewegung im Haus (die Straßen drumherum sind ohnehin gegangen)
 - Zuhause = der Ort, an dem die meisten Wege der letzten 60 Tage beginnen und enden (mindestens 6 Enden und ein Viertel aller innerhalb von 80 m; `zuhauseAus`, 4 Tests mit `ohneZuhause`). Mit Michis Daten: in Weiden, wo fast alle Wege enden

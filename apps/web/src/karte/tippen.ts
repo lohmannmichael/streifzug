@@ -41,6 +41,17 @@ export function tippenEinrichten(
       const box: [[number, number], [number, number]] = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
       const neben = karte.getLayer("plan-nebenweg") ? karte.queryRenderedFeatures(box, { layers: ["plan-nebenweg"] })[0] : undefined;
       if (neben) return ziel.etikett({ punkt, strasse: null, art: String(neben.properties?.class ?? ""), name: (neben.properties?.name as string | undefined) ?? null });
+      // Motorways, their ramps and expressways (Michi, 29.11.2026): on the map, never counted; the
+      // sign says so. They come from the base map (they are no pieces at all).
+      const schnell = karte.queryRenderedFeatures(box).find((f) => {
+        const p = f.properties ?? {};
+        return f.sourceLayer === "transportation" && (p.class === "motorway" || (p.class === "trunk" && Number(p.expressway) === 1));
+      });
+      if (schnell) {
+        const p = schnell.properties ?? {};
+        const art = Number(p.ramp) === 1 ? "auffahrt" : p.class === "motorway" ? "autobahn" : "kraftfahrstrasse";
+        return ziel.etikett({ punkt, strasse: null, art, name: (p.name as string | undefined) ?? (p.ref as string | undefined) ?? null });
+      }
     }
     ziel.etikett(null);
     const id = gebietAnPunkt(karte, ziel.daten(), e.point);

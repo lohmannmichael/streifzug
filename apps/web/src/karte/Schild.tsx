@@ -16,9 +16,13 @@ const tagMonatKurz = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "
 function Schild({ z, schliessen }: { z: EtikettZustand; schliessen: () => void }) {
   const s = z.strasse;
   const tx = t.etikett;
-  const name = s?.name ?? z.name ?? tx.ohneName;
+  const art = tx.arten[z.art as keyof typeof tx.arten] ?? tx.arten.path;
+  // Without a name (motorway ramps have none in the map data) the kind is the heading.
+  const name = s?.name ?? z.name ?? (s ? tx.ohneName : art);
   const zeile = !s
-    ? tx.zaehltNicht(tx.arten[z.art as keyof typeof tx.arten] ?? tx.arten.path)
+    ? !z.name
+      ? tx.zaehltNichtProzent
+      : tx.zaehltNicht(art)
     : s.ausnahme
       ? tx.ausgenommen
       : s.zustand === "aktiv"

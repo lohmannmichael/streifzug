@@ -50,6 +50,8 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 - Ort hinzufügen: Pass → Orte → Suche, Ort wird vorgemerkt und beim nächsten Mal aufgenommen
 - Reisen (F6): Reisenamen sollen ins Konto (bisher nur auf dem iPhone)?
 - Ort hinzufügen ohne Claude: nächtlicher automatischer Lauf auf GitHub, der vorgemerkte Orte aufnimmt (braucht einmal einen Schlüssel bei GitHub)? Suche am iPhone testen (in der Claude-Umgebung gesperrt)
+- 27.–29.11. am iPhone prüfen: Polaroid (größer, verschwommen, „Fertig“, Punkt bleibt im Bild, gerade Linie); Monatsrückblick (ohne Schraffur, näher, Zahl); blauer Schnipsel 28.11. 16:13 jetzt zu Fuß; Danziger Straße (Pausen-Brücke) und 21.11. Braugasse/Am Heidstamm; Zuhause erkannt (Weiden), kein Rückblick mehr für Bewegung im Haus; Schild an der Autobahnauffahrt
+- Offen zur Entscheidung: „neu gesehen“ im Monatsrückblick zählt Fußwege mit, die Prozente nicht (umstellen?); Zuhause in den Einstellungen anzeigen/ändern?
 - Wege schöner gezeichnet (25.11.: glätten, auf Straßen einrasten, saubere Ecken) am iPhone prüfen
 - Polaroid beim Öffnen (25.11.) ausprobieren: Größe, Tempo, Pause zwischen Bildern, Beschriftung?
 - Schwebende Drohne (25.11.) ausprobieren: Höhe, Tempo, Ruhe der Kamera? Bleibt sie oder die ruhige Variante?
