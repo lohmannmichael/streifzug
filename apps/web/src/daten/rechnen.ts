@@ -19,7 +19,8 @@ import { stueckeDerKachel } from "./strassen";
 // 16 (29.11.2026): single GPS spikes dropped; pause bridges between two ways.
 // 17 (29.11.2026): points around home left out.
 // 18 (29.11.2026): gaps on foot traced up to 300 m (was 150), with a time check.
-const ABGLEICH_VERSION = 18;
+// 19 (29.11.2026): car only from about 35 km/h (cargo e-bike up to 25 km/h is a bike).
+const ABGLEICH_VERSION = 19;
 
 interface Flaeche {
   id: string;

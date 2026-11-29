@@ -46,14 +46,8 @@ const ZAPPEL_MS = 150_000;
 /** Straight-line distance over path length below this (five points around): jumping back and forth. */
 const ZAPPEL_GERADE = 0.6;
 const MOTION_SWITCH_MS = 20_000;
-/** Above this now and then (98 %), "car" from the phone is believed. */
-const TOP_MS = 40 / 3.6;
-/** From here a "car" could also be a bike. */
-const RAD_MIN_MS = 12 / 3.6;
 /** Stops up to this long still belong to the same trip. */
 const FAHRT_PAUSE_MS = 5 * 60_000;
-const FAST_MS = 30 / 3.6;
-const SURE_FAST_MS = 38 / 3.6;
 const SHORT_MS = 60_000;
 const SHORT_M = 150;
 const ACTIVE = new Set(["walking", "running", "cycling"]);
@@ -111,23 +105,63 @@ function quantil(werte: number[], q: number): number {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
 }
 
-function einstufen(fixes: Fix[], tempi: number[]): { art: Art; unsicher: boolean } {
-  const bekannt = fixes.map(motionArt).filter((a): a is Art => a !== null);
-  const p90 = quantil(tempi, 0.9);
-  const spitze = quantil(tempi, 0.98);
-  if (bekannt.length >= fixes.length / 2) {
-    const auto = bekannt.filter((a) => a === "gefahren").length / bekannt.length;
-    // The phone often takes a (cargo or e-)bike at 20–25 km/h for a car (Michi, 22.11.2026): in the
-    // bike range (12–30 km/h, never over 40) "car" is not believed. Slower is a traffic jam, faster a car.
-    if (auto >= 0.5) {
-      const radTempo = p90 >= RAD_MIN_MS && p90 <= FAST_MS && spitze <= TOP_MS;
-      return radTempo ? { art: "aktiv", unsicher: true } : { art: "gefahren", unsicher: false };
+/** Car from here (Michi, 29.11.2026: "Auto ab Mitte 30"): a cargo e-bike stops helping at 25 km/h. */
+const AUTO_MS = 35 / 3.6;
+/** Between this and AUTO_MS a bike is marked "unsicher" (easy to correct); the cargo e-bike stays below. */
+const UNSICHER_MS = 30 / 3.6;
+/** Up to this (90 % of the time) it is walking: in a car trip such a leg stays on foot. */
+const GEHEN_MS = 8 / 3.6;
+
+/**
+ * Faster than 35 km/h for at least 15 s and 150 m in a row. A single jump (an old cached position
+ * at the start, seen on 25.11.2026: "119 km/h") is not enough.
+ */
+function warSchnell(fixes: readonly Fix[], tempi: readonly number[]): boolean {
+  let von = -1;
+  for (let i = 0; i <= tempi.length; i++) {
+    if (i < tempi.length && tempi[i]! >= AUTO_MS) {
+      if (von < 0) von = i;
+      continue;
     }
-    if (1 - auto >= 0.6) return { art: "aktiv", unsicher: false };
+    if (von >= 0) {
+      const bis = i - 1;
+      let m = 0;
+      for (let k = von + 1; k <= bis; k++) m += d(fixes[k - 1]!, fixes[k]!);
+      if (fixes[bis]!.t - fixes[von]!.t >= SCHNELL_MS && m >= SCHNELL_M) return true;
+      von = -1;
+    }
   }
-  if (p90 > SURE_FAST_MS) return { art: "gefahren", unsicher: false };
-  if (p90 > FAST_MS) return { art: "gefahren", unsicher: true };
-  return { art: "aktiv", unsicher: false };
+  return false;
+}
+const SCHNELL_MS = 15_000;
+const SCHNELL_M = 150;
+/**
+ * Or at least three times and 10 % of the time faster than 34 km/h: with Overland's sparse points
+ * (every 11–30 s) a run of 15 s may not show (26.11.2026: a city drive at 38–39 km/h), but the
+ * cargo e-bike never gets there (Michi's rides: at most 27 km/h). One jump (an old cached position)
+ * touches at most two points and is not enough.
+ */
+const AUTO_OFT_MS = 34 / 3.6;
+
+function istAuto(fixes: readonly Fix[], tempi: readonly number[]): boolean {
+  // Speeds from point to point (the smoothed ones average a short 38 km/h away at sparse points).
+  let oft = 0;
+  for (let i = 1; i < fixes.length; i++) {
+    const dt = (fixes[i]!.t - fixes[i - 1]!.t) / 1000;
+    if (dt > 0 && d(fixes[i - 1]!, fixes[i]!) / dt >= AUTO_OFT_MS) oft++;
+  }
+  // Or half the time 28 km/h and more (24.11.2026: start of a car ride, 29 km/h in the middle; the
+  // cargo e-bike stays at about 25 km/h).
+  return warSchnell(fixes, tempi) || (oft >= 3 && oft >= 0.1 * (fixes.length - 1)) || (tempi.length >= 4 && quantil([...tempi], 0.5) >= AUTO_MITTE_MS);
+}
+const AUTO_MITTE_MS = 28 / 3.6;
+
+function einstufen(fixes: Fix[], tempi: number[]): { art: Art; unsicher: boolean } {
+  // A leg alone: car only when it was faster than 35 km/h for a while (the phone's "car" is not
+  // believed below that: it takes a cargo e-bike for a car). The trip rule in splitLegs adds the
+  // slower legs of a car trip.
+  if (istAuto(fixes, tempi)) return { art: "gefahren", unsicher: false };
+  return { art: "aktiv", unsicher: quantil(tempi, 0.9) >= UNSICHER_MS };
 }
 
 export function splitLegs(input: readonly Fix[], korrekturen: readonly Korrektur[] = []): Leg[] {
@@ -224,20 +258,19 @@ export function splitLegs(input: readonly Fix[], korrekturen: readonly Korrektur
   });
   const tempoJeLeg = teile.map((idx) => idx.map((i) => tempi[i]!));
 
-  // One trip = legs with only short stops between them (traffic lights, junctions). If you were
-  // faster than 40 km/h once in a trip, it was a car: its slower legs that could be a car (the phone
-  // said "car", or bike speed without any word from the phone) become driven too. Walking stays.
+  // One trip = legs with only short stops between them (traffic lights, junctions). If it was
+  // faster than 35 km/h for a while anywhere (Michi, 29.11.2026), it was a car: all its legs become
+  // driven, except walking ones (the way from the car park).
   let start = 0;
   for (let i = 1; i <= legs.length; i++) {
     if (i < legs.length && legs[i]!.von - legs[i - 1]!.bis <= FAHRT_PAUSE_MS) continue;
     const fahrt = legs.slice(start, i).map((l, k) => ({ l, tempi: tempoJeLeg[start + k]! }));
-    if (fahrt.some((x) => quantil(x.tempi, 0.98) > TOP_MS))
+    if (fahrt.some((x) => istAuto(x.l.fixes, x.tempi)))
       for (const { l, tempi: t } of fahrt) {
         if (l.art === "gefahren") continue;
         const sagt = l.fixes.map(motionArt).filter((a): a is Art => a !== null);
         const sagtAuto = sagt.length > 0 && sagt.filter((a) => a === "gefahren").length >= sagt.length / 2;
-        const ohneAngabeSchnell = sagt.length === 0 && quantil(t, 0.9) > RAD_MIN_MS;
-        if (sagtAuto || ohneAngabeSchnell) {
+        if (sagtAuto || quantil(t, 0.9) > GEHEN_MS) {
           l.art = "gefahren";
           l.unsicher = false;
         }

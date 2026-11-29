@@ -46,17 +46,29 @@ describe("splitLegs", () => {
     expect(arten([...a, ...h, ...b])).toEqual(["gefahren", "gefahren"]);
   });
 
-  it("a traffic jam at walking pace is gefahren when the phone says automotive", () => {
-    expect(arten(strecke(0, 0, 8, 600, 2, ["automotive"]))).toEqual(["gefahren"]);
+  it("a traffic jam at walking pace alone is no car (Michi, 29.11.2026: car only from 35 km/h)", () => {
+    expect(arten(strecke(0, 0, 8, 600, 2, ["automotive"]))).toEqual(["aktiv"]);
   });
 
-  it("a road bike at 33 km/h is aktiv with motion cycling", () => {
-    expect(arten(strecke(0, 0, 33, 600, 2, ["cycling"]))).toEqual(["aktiv"]);
+  it("a jam after a fast stretch of the same trip is a car", () => {
+    const schnell = strecke(0, 0, 50, 300, 2, ["automotive"]);
+    const ampel = halt(302_000, 4167, 40, ["automotive"]);
+    const stau = strecke(344_000, 4167, 8, 600, 2, ["automotive"]);
+    expect(arten([...schnell, ...ampel, ...stau])).toEqual(["gefahren", "gefahren"]);
   });
 
-  it("a road bike at 33 km/h without motion is gefahren and unsicher", () => {
-    const [leg] = splitLegs(strecke(0, 0, 33, 600));
-    expect(leg).toMatchObject({ art: "gefahren", unsicher: true });
+  it("the cargo e-bike at 25 km/h with the phone saying car is a bike, at 40 km/h a car", () => {
+    expect(arten(strecke(0, 0, 25, 600, 2, ["automotive"]))).toEqual(["aktiv"]);
+    expect(arten(strecke(0, 0, 40, 600, 2, ["cycling"]))).toEqual(["gefahren"]);
+  });
+
+  it("steady 33 km/h is a car even if the phone says cycling (Michi rides a cargo e-bike, at most about 25 km/h)", () => {
+    expect(arten(strecke(0, 0, 33, 600, 2, ["cycling"]))).toEqual(["gefahren"]);
+  });
+
+  it("a fast bike at 26 km/h without motion is a bike", () => {
+    const [leg] = splitLegs(strecke(0, 0, 26, 600));
+    expect(leg).toMatchObject({ art: "aktiv", unsicher: false });
   });
 
   it("a short burst between two walks takes the neighbours' kind", () => {
@@ -245,5 +257,32 @@ describe("Start nach einer Pause (Geofence, Michi 24.11.2026)", () => {
     const f: Fix[] = [{ t: 0, lon: 6.9325, lat: 50.9345, acc: 10 }];
     for (let i = 0; i < 20; i++) f.push({ t: 700_000 + i * 10_000, lon: 6.9328 - i * 0.0015, lat: 50.9364, acc: 8, speed: 11, motion: ["automotive"] });
     expect(folgenDerArt(f, [], "gefahren")[0]![0]!.t).toBe(700_000);
+  });
+});
+
+describe("Auto ab Mitte 30 (Michi, 29.11.2026)", () => {
+  it("a city drive with sparse points touching 38 km/h now and then is a car", () => {
+    // Every 11 s, mostly 20–30 km/h, three times 38 km/h.
+    const kmh = [26, 38, 38, 19, 39, 18, 31, 30, 13, 27, 20];
+    const out: Fix[] = [];
+    let m = 0;
+    kmh.forEach((v, i) => {
+      m += (v / 3.6) * 11;
+      out.push({ t: i * 11_000, lon: 6.83, lat: 50.94 + m * M_LAT, acc: 5 });
+    });
+    expect(arten(out)).toEqual(["gefahren"]);
+  });
+
+  it("a walk with one old cached position at the end stays on foot", () => {
+    const geh = strecke(0, 0, 5, 120, 10);
+    const sprung: Fix = { t: 121_000, lon: 6.83, lat: 50.94 + (5 / 3.6) * 120 * M_LAT + 16 * M_LAT, acc: 7 };
+    expect(arten([...geh, sprung])).toEqual(["aktiv"]);
+  });
+});
+
+describe("Auto: mittleres Tempo", () => {
+  it("half the time 29 km/h is a car, the cargo e-bike at 24 km/h is not", () => {
+    expect(arten(strecke(0, 0, 29, 120, 10))).toEqual(["gefahren"]);
+    expect(arten(strecke(0, 0, 24, 600, 10, ["automotive"]))).toEqual(["aktiv"]);
   });
 });

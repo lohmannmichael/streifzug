@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 29.11.2026: Auto ab Mitte 30, Lastenrad bleibt Rad
+- Michi: Auto ab Mitte 30; langsame Autofahrten sind nicht schlimm (er fährt kaum Auto); er fährt ein Lastenrad mit E-Antrieb
+- Neu (`splitLegs`): Ein Abschnitt ist Auto, wenn (a) 15 s und 150 m am Stück über 35 km/h, oder (b) mindestens dreimal und in 10 % der Zeit über 34 km/h von Punkt zu Punkt (Overland misst im Auto nur alle 11–30 s), oder (c) im Mittel ab 28 km/h. Das Lastenrad schafft höchstens etwa 25–27 km/h (Michis Fahrten). Das „Auto“ des iPhones allein zählt nicht mehr. Eine Fahrt (Stopps bis 5 min) mit einem Auto-Abschnitt wird ganz Auto, außer Fußstücken (bis 8 km/h)
+- „Unsicher erkannt“ erst ab 30 km/h (vorher wurden viele Lastenradfahrten markiert)
+- Ein einzelner Sprung (alter Standort am Anfang/Ende, z. B. „119 km/h“) macht kein Auto
+- Mit Michis Daten (22.–29.11., nur lesend) verglichen: alle Autofahrten bleiben Auto (auch 26.11. abends, Stadtfahrt mit 38–39 km/h), alle Rad- und Fußwege bleiben aktiv. 6 neue/angepasste Tests. Abgleich-Version 19
+
 ## 29.11.2026: Ring neben der Prozentzahl, Feiermoment
 - Michi: Viertel-Fortschritt als Ring „ganz cool“
 - Im Blatt links neben der großen Zahl ein schmaler Ring (Textmarkerfarbe auf grauer Spur), füllt sich beim Hochzählen mit
