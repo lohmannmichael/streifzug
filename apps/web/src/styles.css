@@ -331,7 +331,16 @@ textarea.adresse { resize: none; word-break: break-all; font-size: 16px; line-he
 .gebiet { line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ober { color: var(--text-leise); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ober .text-knopf.klein { min-height: 28px; font-size: var(--t-klein); padding: 0 2px; }
-.prozent { flex: none; }
+.prozent { flex: none; display: flex; align-items: center; gap: 8px; }
+/* Ring next to the share (Michi, 29.11.2026). */
+.ring { flex: none; transform-box: fill-box; transform-origin: center; }
+.ring-spur { fill: none; stroke: var(--linie); stroke-width: 5; }
+.ring-wert { fill: none; stroke: var(--marker); stroke-width: 5; stroke-linecap: round; }
+.ring.feiert { animation: ring-feiert 900ms ease-out 2; }
+@keyframes ring-feiert { 40% { transform: scale(1.18); } }
+.meilenstein { margin: 2px 0 0; font-weight: 700; color: var(--text); animation: meilenstein-rein 400ms ease-out both; }
+@keyframes meilenstein-rein { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ring.feiert, .meilenstein { animation: none; } }
 .zahl { line-height: 0.95; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinte); }
 .zahl .einheit { font-size: 0.5em; }
 /* The highlighter swipe behind the number: wider than the digits, slightly tilted, uneven ends. */

@@ -143,6 +143,7 @@ export const de = {
                 : `Stempel: ${gebiet} rundum betreten`,
   },
   blatt: {
+    meilenstein: (prozent: number, name: string) => (prozent >= 100 ? `${name} komplett!` : `${prozent} % von ${name} geschafft`),
     hoeher: "Blatt höher ziehen",
     tiefer: "Blatt tiefer ziehen",
     kmVon: (gesehen: string, gesamt: string) => `${gesehen} von ${gesamt}`,

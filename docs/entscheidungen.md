@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Ring neben der Prozentzahl, Feiermoment
+- Michi: Viertel-Fortschritt als Ring „ganz cool“
+- Im Blatt links neben der großen Zahl ein schmaler Ring (Textmarkerfarbe auf grauer Spur), füllt sich beim Hochzählen mit
+- Überschreitet das Hochzählen nach einem Rückblick 25, 50, 75 oder 100 % (`meilenstein`, 2 Tests), pulsiert der Ring zweimal und unter dem Namen steht 5 s lang „50 % von Weiden geschafft“ bzw. „Weiden komplett!“. Bei „Bewegung reduzieren“ ohne Pulsieren
+
 ## 29.11.2026: Zuhause in den Einstellungen
 - Michi: Zuhause soll man in der App hinterlegen können
 - Einstellungen → Zuhause: zeigt, was gilt („Bei der …straße, automatisch erkannt“ oder „von dir festgelegt“), Knopf „Hier ist mein Zuhause“ (aktueller Standort), „Wieder automatisch erkennen“. Erklärung: rund 60 m zählt nichts, kein Rückblick

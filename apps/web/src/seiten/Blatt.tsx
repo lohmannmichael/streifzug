@@ -1,4 +1,4 @@
-import { VEEDEL_PROZENT } from "@streifzug/core";
+import { meilenstein, VEEDEL_PROZENT } from "@streifzug/core";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Aufzeichnung } from "../daten/aufzeichnung";
 import type { Fortschritt } from "../daten/fortschritt";
@@ -100,6 +100,17 @@ export function Blatt(props: BlattProps) {
   const gesehen = gebiet ? gesehenM(props.fortschritt, gebiet) : 0;
   const p = prozent(gesehen, gesamt);
   const angezeigt = useAngezeigt(p, props.zahlVorher, props.hochzaehlen);
+  // A milestone passed while counting up (25, 50, 75, 100 %): a short celebration (Michi, 29.11.2026).
+  const [gefeiert, setGefeiert] = useState<number | null>(null);
+  useEffect(() => {
+    if (!props.hochzaehlen) return;
+    const m = meilenstein(props.hochzaehlen.von, p);
+    if (m === null) return;
+    setGefeiert(m);
+    const z = window.setTimeout(() => setGefeiert(null), 5000);
+    return () => window.clearTimeout(z);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.hochzaehlen?.nr]);
   const stand = useMemo(
     () => (daten && props.fortschritt ? standAus(daten, props.fortschritt, props.fremdeOrte) : null),
     [daten, props.fortschritt, props.fremdeOrte.length],
@@ -290,6 +301,7 @@ export function Blatt(props: BlattProps) {
               </p>
             </div>
             <p className="prozent" aria-label={`${prozentText(p)} Prozent`}>
+              <Ring wert={angezeigt.wert} feiert={gefeiert !== null} />
               <span className="zahl"><span className={angezeigt.zieht ? "wisch zieht" : "wisch"} key={props.hochzaehlen?.nr ?? 0}>{prozentText(angezeigt.wert)}</span><span className="einheit"> %</span></span>
             </p>
           </div>
@@ -463,3 +475,16 @@ function stadtName(daten: Regionen, id: string): string | undefined {
 
 
 
+
+/** The share as a ring (Michi, 29.11.2026), next to the big number; pulses at a milestone. */
+function Ring(props: { wert: number; feiert: boolean }) {
+  const r = 17;
+  const umfang = 2 * Math.PI * r;
+  const anteil = Math.max(0, Math.min(100, props.wert)) / 100;
+  return (
+    <svg className={props.feiert ? "ring feiert" : "ring"} viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+      <circle cx="22" cy="22" r={r} className="ring-spur" />
+      <circle cx="22" cy="22" r={r} className="ring-wert" strokeDasharray={`${umfang * anteil} ${umfang}`} transform="rotate(-90 22 22)" />
+    </svg>
+  );
+}
