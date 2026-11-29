@@ -9,6 +9,8 @@ export interface OmtTransportation {
   bicycle?: string;
   expressway?: number;
   indoor?: number;
+  /** "bridge", "tunnel" or "ford": crossing another way without meeting it. */
+  brunnel?: string;
 }
 
 const PATH_SUBCLASSES = new Set(["pedestrian", "footway", "cycleway", "path", "steps", "bridleway"]);

@@ -8,7 +8,7 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
   await ohneRueckblick(page);
   await page.goto("/");
   await planDa(page);
-  await expect(prozent(page)).toHaveAttribute("aria-label", "9,9 Prozent");
+  await expect(prozent(page)).toHaveAttribute("aria-label", "9,7 Prozent");
   await zuDenWegen(page);
   await expect.poll(() => gelbePixel(page, UEBER_DEM_BLATT)).toBeGreaterThan(1500);
   const heute = await gelbePixel(page, UEBER_DEM_BLATT);
@@ -29,13 +29,13 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
   const ersterTag0 = new Date();
   ersterTag0.setHours(12, 0, 0, 0);
   ersterTag0.setDate(ersterTag0.getDate() - max);
-  await expect(leiste.locator(".prozent")).toHaveAttribute("aria-label", "9,9 Prozent");
+  await expect(leiste.locator(".prozent")).toHaveAttribute("aria-label", "9,7 Prozent");
 
   // Back to the first day: only the first walk is yellow.
   await schieber.fill("0");
   await expect(leiste.locator(".ober")).toHaveText(new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" }).format(ersterTag0));
   const ersterTag = await leiste.locator(".prozent").getAttribute("aria-label");
-  expect(Number(ersterTag!.replace(" Prozent", "").replace(",", "."))).toBeLessThan(9.9);
+  expect(Number(ersterTag!.replace(" Prozent", "").replace(",", "."))).toBeLessThan(9.7);
   await expect.poll(() => gelbePixel(page, UEBER_DEM_BLATT)).toBeLessThan(heute * 0.9);
 
   // Zoomed out, the share under the quarter's name follows the slider too.
@@ -45,13 +45,13 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
       return f ? String(f.properties.pt ?? "") : "fehlt";
     })()`);
   await expect.poll(weidenText).toMatch(/^\d,\d %$/);
-  expect(await weidenText()).not.toBe("9,9 %");
+  expect(await weidenText()).not.toBe("9,7 %");
   await schieber.fill(String(max));
-  await expect.poll(weidenText).toBe("9,9 %");
+  await expect.poll(weidenText).toBe("9,7 %");
 
   // "Fertig": the sheet and today's yellow are back.
   await leiste.getByRole("button", { name: "Fertig" }).tap();
   await expect(leiste).toBeHidden();
-  await expect(prozent(page)).toHaveAttribute("aria-label", "9,9 Prozent");
+  await expect(prozent(page)).toHaveAttribute("aria-label", "9,7 Prozent");
   await expect.poll(() => gelbePixel(page, UEBER_DEM_BLATT)).toBeGreaterThan(heute * 0.95);
 });

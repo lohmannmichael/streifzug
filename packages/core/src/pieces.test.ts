@@ -108,3 +108,49 @@ describe("piecesFromTile: Überwege (Michi, 26.11.2026)", () => {
     expect(p.filter((x) => x.kind === "path").length).toBeGreaterThan(1);
   });
 });
+
+describe("Stücke enden an Kreuzungen (Michi, 29.11.2026)", () => {
+  // Main street 100 m east, a side street leaving at 37 m to the north (shared node, as in OSM).
+  const abzweig: LonLat = [mitte[0] + 37 * MX, mitte[1]];
+  const haupt: LonLat[] = [mitte, abzweig, [mitte[0] + 100 * MX, mitte[1]]];
+  const seite: LonLat[] = [abzweig, [abzweig[0], abzweig[1] + 50 * MY]];
+
+  it("cuts a street where another one leaves it, so no piece reaches round the corner", () => {
+    const p = piecesFromTile(tile, [{ props: { class: "minor" }, lines: [haupt, seite] }]);
+    const hauptStuecke = p.filter((x) => x.id.includes(":0:"));
+    const enden = hauptStuecke.flatMap((x) => [x.coords[0]!, x.coords.at(-1)!]);
+    expect(enden.some((e) => Math.abs(e[0] - abzweig[0]) < 1e-9 && Math.abs(e[1] - abzweig[1]) < 1e-9)).toBe(true);
+    expect(hauptStuecke.reduce((s, x) => s + x.lengthM, 0)).toBeCloseTo(100, 0);
+    // Ids stay unique.
+    expect(new Set(p.map((x) => x.id)).size).toBe(p.length);
+  });
+});
+
+describe("Kreuzungen ohne gemeinsamen Punkt (Michi, 29.11.2026: Frechener Weg, Ignystraße)", () => {
+  const enden = (p: ReturnType<typeof piecesFromTile>, linie: number) => p.filter((x) => x.id.includes(`:${linie}:`)).flatMap((x) => [x.coords[0]!, x.coords.at(-1)!]);
+  const bei = (liste: LonLat[], punkt: LonLat, m = 0.5) => liste.some((e) => Math.hypot((e[0] - punkt[0]) / MX, (e[1] - punkt[1]) / MY) < m);
+
+  it("cuts two streets where they cross without a shared node", () => {
+    const quer: LonLat[] = [[mitte[0] + 37 * MX, mitte[1] - 40 * MY], [mitte[0] + 37 * MX, mitte[1] + 40 * MY]];
+    const p = piecesFromTile(tile, [{ props: { class: "minor" }, lines: [gerade(0, 100), quer] }]);
+    const kreuzung: LonLat = [mitte[0] + 37 * MX, mitte[1]];
+    expect(bei(enden(p, 0), kreuzung)).toBe(true);
+    expect(bei(enden(p, 1), kreuzung)).toBe(true);
+    expect(p.filter((x) => x.id.includes(":0:")).reduce((s, x) => s + x.lengthM, 0)).toBeCloseTo(100, 0);
+  });
+
+  it("cuts a street where a way ends right beside it", () => {
+    const stich: LonLat[] = [[mitte[0] + 37 * MX, mitte[1] + 1 * MY], [mitte[0] + 37 * MX, mitte[1] + 60 * MY]];
+    const p = piecesFromTile(tile, [{ props: { class: "minor" }, lines: [gerade(0, 100), stich] }]);
+    expect(bei(enden(p, 0), [mitte[0] + 37 * MX, mitte[1]], 1.5)).toBe(true);
+  });
+
+  it("does not cut where a bridge passes over a street", () => {
+    const bruecke: LonLat[] = [[mitte[0] + 37 * MX, mitte[1] - 40 * MY], [mitte[0] + 37 * MX, mitte[1] + 40 * MY]];
+    const p = piecesFromTile(tile, [
+      { props: { class: "minor" }, lines: [gerade(0, 100)] },
+      { props: { class: "minor", brunnel: "bridge" }, lines: [bruecke] },
+    ]);
+    expect(p.filter((x) => x.id.includes(":0:")).map((x) => Math.round(x.lengthM))).toEqual([25, 25, 25, 25]);
+  });
+});

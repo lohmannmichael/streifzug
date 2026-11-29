@@ -22,7 +22,8 @@ import { stueckeDerKachel } from "./strassen";
 // 19 (29.11.2026): car only from about 35 km/h (cargo e-bike up to 25 km/h is a bike).
 // 20 (29.11.2026): dead ends up to 30 m count when you pass their entrance.
 // 21 (29.11.2026): route matching adds what the point-by-point matching missed.
-const ABGLEICH_VERSION = 21;
+// 22 (29.11.2026): pieces end at junctions (also where the map data shares no node).
+const ABGLEICH_VERSION = 22;
 
 interface Flaeche {
   id: string;

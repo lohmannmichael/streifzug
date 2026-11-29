@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 29.11.2026: Stücke enden an Kreuzungen
+- Michi (Screenshots 29.11.): Lücken an Ecken (Kronstädter/Bistritzer Straße, Am Kliepesch/Am Clarenhof, Frechener Weg/Gertrudisstraße) und ein Stummel, wo er nicht war (Ignystraße)
+- Ursache: Straßen wurden in 25-m-Stücke geteilt, ohne auf Kreuzungen zu achten. Ein Eckstück reichte um die Ecke; halb befahren blieb es weiß (Lücke), gezählt ragte es in die Seitenstraße (Stummel)
+- Neu (`piecesFromTile`, 4 Tests): Jede Linie wird zuerst an Kreuzungen geschnitten, dann in etwa 25-m-Stücke. Kreuzung = gemeinsamer Punkt zweier Linien; zusätzlich, wo zwei Linien sich ohne gemeinsamen Punkt kreuzen (nicht bei Brücken und Tunneln) oder ein Weg bis 2 m neben einer Straße endet (die Kartendaten lassen den Punkt manchmal weg). Reste unter 1 m werden nicht abgeschnitten
+- Gesamtlänge im Kölner Westen: 559,0 → 559,2 km Straße (+0,03 %), die Orte müssen nicht neu berechnet werden
+- Mit Michis Wegen (21.–29.11., nur lesend, Werkzeug `apps/web/src/werkzeuge/plan.ts`): alle vier Stellen richtig. Testwege: Weiden 9,9 → 9,7 %, weil Überstände hinter Abbiegungen wegfallen (Kapellenhofweg, Am Rapohl, Frechener Weg, Bonnstraße). Abgleich-Version 22
+
 ## 29.11.2026: Routenerkennung eingeschaltet (ergänzend)
 - Michi bestätigt: Breslauer Straße, Diepenbeekallee, Am Clarenhof am 29.11. gegangen. Genau diese fand nur die Routenerkennung
 - Neu im Abgleich: Für jeden Lauf zu Fuß/Rad ergänzt `routeAbgleich` die Stücke seiner wahrscheinlichsten Route; alles Bisherige (Punkt-für-Punkt, Lücken, Pausen-Brücken, Fahrbahnen, Stummel, Sackgassen) bleibt
