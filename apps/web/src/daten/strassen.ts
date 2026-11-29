@@ -88,6 +88,11 @@ export async function strassenName(piece: Piece): Promise<string | null> {
   return nameNear(piece.mid, (await ladeKachel({ z, x, y })).namen);
 }
 
+/** The name of the street nearest to a point (within 80 m), e.g. for home. */
+export async function strasseBei(punkt: LonLat): Promise<string | null> {
+  return nameNear(punkt, (await ladeKachel(tileFor(punkt, TILE_ZOOM))).namen, 80);
+}
+
 /**
  * Name of the town or city at a point (OpenMapTiles layer "place", zoom-10 tile), in German
  * where the map has it. For places that have no region yet ("Lissabon wird vorbereitet").

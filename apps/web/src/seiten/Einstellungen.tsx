@@ -1,3 +1,4 @@
+import { Zuhause } from "./Zuhause";
 import { useEffect, useState, type ReactNode } from "react";
 import type { OverlandStatus } from "../daten/import";
 import { useKonto } from "../daten/konto";
@@ -12,7 +13,7 @@ import { Konto } from "./Konto";
 import { aufzeichnungText, useRandWischen, ZurueckZumPass } from "./Pass";
 import { Stifte } from "./Stifte";
 
-type EinstellungsSeite = "stifte" | "aufzeichnung" | "konto" | "ueber" | "gpx";
+type EinstellungsSeite = "stifte" | "aufzeichnung" | "zuhause" | "konto" | "ueber" | "gpx";
 
 /**
  * Settings (Bauplan 3, D5, section 3.7): four rows, each with its own page. "Alte Wege importieren"
@@ -43,6 +44,12 @@ export function EinstellungenSeite(props: {
     return (
       <Unterseite titel={t.stifte.titel} zurueck={() => setSeite(null)}>
         <Stifte werte={werte} aendern={aendern} />
+      </Unterseite>
+    );
+  if (seite === "zuhause")
+    return (
+      <Unterseite titel={t.zuhause.titel} zurueck={() => setSeite(null)}>
+        <Zuhause werte={werte} aendern={aendern} />
       </Unterseite>
     );
   if (seite === "aufzeichnung")
@@ -108,6 +115,7 @@ export function EinstellungenSeite(props: {
       <ul className="pass-zeilen einstellungen-zeilen">
         <Zeile titel={t.stifte.titel} text={t.ich.stifteText} onClick={() => setSeite("stifte")} />
         <Zeile titel={t.ich.aufzeichnung} text={aufzeichnungText(props.overland)} onClick={() => setSeite("aufzeichnung")} />
+        <Zeile titel={t.zuhause.titel} text={t.zuhause.zeile} onClick={() => setSeite("zuhause")} />
         <Zeile titel={t.ich.konto} text={kontoText} onClick={() => setSeite("konto")} />
         <Zeile titel={t.ich.ueber} text={t.ich.ueberText(version)} onClick={() => setSeite("ueber")} />
       </ul>

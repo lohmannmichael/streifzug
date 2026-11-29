@@ -97,7 +97,16 @@ export const kartenStandSetzen = (stand: string) => {
 };
 export const kartenStandJetzt = () => kartenStand;
 
-export const gueltigFuer = (n: number, hash: string) => (hash ? `${ABGLEICH_VERSION}:${kartenStand}:${n}:${hash}` : `${ABGLEICH_VERSION}:${kartenStand}:${n}`);
+/** Home set by hand (Michi, 29.11.2026): part of the key, so a new home matches everything again. */
+let zuhauseTeil = "";
+export const zuhauseSchluesselSetzen = (z: readonly [number, number] | null | undefined) => {
+  zuhauseTeil = z ? `h${z[0].toFixed(4)},${z[1].toFixed(4)}` : "";
+};
+
+export const gueltigFuer = (n: number, hash: string) => {
+  const stand = zuhauseTeil ? `${kartenStand}${zuhauseTeil}` : kartenStand;
+  return hash ? `${ABGLEICH_VERSION}:${stand}:${n}:${hash}` : `${ABGLEICH_VERSION}:${stand}:${n}`;
+};
 
 export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: readonly Korrektur[] = [], davor?: Fix): Promise<{ aktiv: Piece[]; gefahren: Piece[] }> {
   const alle: Piece[] = [];

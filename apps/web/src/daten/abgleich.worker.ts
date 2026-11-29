@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { ausnahmeAufloesen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
-import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds } from "./rechnen";
-import { kartenStandHolen, ortsName, stueckeDerKachel, strassenName } from "./strassen";
+import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds, zuhauseSchluesselSetzen } from "./rechnen";
+import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
 import type { Region, Summe } from "./regionen";
 import { alleLaden, einenLaden, ergebnisseMerken, importeEntfernen, importeLaden, vieleSpeichern, type ImportQuelle, type Streifzug } from "./speicher";
@@ -36,6 +36,8 @@ export interface Zaehlen {
   korrekturen: Record<string, Korrektur[]>;
   /** Map data version last used (for offline starts; see rechnen.ts). */
   kartenStand?: string;
+  /** Home set by hand ([lon, lat]); null or missing = found automatically. */
+  zuhause?: [number, number] | null;
 }
 
 export interface ImportVorschau {
@@ -62,6 +64,7 @@ export type Anfrage =
   | { typ: "letzteWege"; nr: number; anzahl: number }
   | { typ: "etikett"; nr: number; punkt: [number, number]; radiusM: number }
   | { typ: "ortsName"; nr: number; punkt: [number, number] }
+  | { typ: "zuhause"; nr: number }
   | { typ: "export"; nr: number; extra: { name: string; text: string }[] }
   | { typ: "wegeListe"; nr: number; seit: number }
   | { typ: "reiseWege"; nr: number }
@@ -84,6 +87,7 @@ export type Antwort =
   | { typ: "wege"; nr: number; wege: KurzWeg[] }
   | { typ: "etikett"; nr: number; etikett: Etikett | null }
   | { typ: "ortsName"; nr: number; name: string | null }
+  | { typ: "zuhause"; nr: number; punkt: [number, number] | null; gesetzt: boolean; strasse: string | null }
   | { typ: "fehler"; nr: number; text: string }
   | { typ: "exportStand"; nr: number; anteil: number }
   | { typ: "wegeListe"; nr: number; wege: WegKopf[] }
@@ -193,7 +197,10 @@ let andere: Promise<Map<string, Kopf>> | null = null;
  * are left out (matching and replay), so moving about in the house is not a way. Worked out once.
  */
 let zuhause: Promise<LonLat | null> | null = null;
+/** Set by hand in the settings; wins over the automatic one. */
+let zuhauseGesetzt: LonLat | null = null;
 function zuhauseHolen(): Promise<LonLat | null> {
+  if (zuhauseGesetzt) return Promise.resolve(zuhauseGesetzt);
   zuhause ??= (async () => {
     const seit = Date.now() - 60 * 86_400_000;
     const enden: LonLat[] = [];
@@ -284,6 +291,8 @@ async function etikettAn(punkt: [number, number], radiusM: number): Promise<Etik
 
 async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Region[]) {
   neueste = nr;
+  zuhauseGesetzt = z.zuhause ?? null;
+  zuhauseSchluesselSetzen(z.zuhause);
   korrekturenJetzt = z.korrekturen ?? {};
   // New map data since the last calculation: stored results no longer fit (ids name other pieces).
   if (!kartenStandBekannt && z.kartenStand) kartenStandBekannt = z.kartenStand;
@@ -631,6 +640,11 @@ async function antworten(a: Anfrage): Promise<void> {
       return exportieren(a.nr, a.extra);
     case "ortsName":
       return senden({ typ: "ortsName", nr: a.nr, name: await ortsName(a.punkt) });
+    case "zuhause": {
+      // Home for the settings page: where it is and the street there.
+      const punkt = await zuhauseHolen();
+      return senden({ typ: "zuhause", nr: a.nr, punkt: punkt ? [punkt[0], punkt[1]] : null, gesetzt: !!zuhauseGesetzt, strasse: punkt ? await strasseBei(punkt).catch(() => null) : null });
+    }
     case "etikett":
       return senden({ typ: "etikett", nr: a.nr, etikett: await etikettAn(a.punkt, a.radiusM) });
   }

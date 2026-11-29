@@ -17,6 +17,8 @@ export interface Einstellungen {
   rueckblickDrohne: boolean;
   /** Replay on opening as Polaroid pictures, one per day or per way (Michi, 25.11.2026). */
   rueckblickPolaroid: boolean;
+  /** Home set by hand ([lon, lat]); null = found automatically (Michi, 29.11.2026). */
+  zuhause: [number, number] | null;
 }
 
 export const MARKER_FARBEN = [
@@ -55,6 +57,7 @@ const STANDARD: Einstellungen = {
   jahresFarben: false,
   rueckblickDrohne: true,
   rueckblickPolaroid: true,
+  zuhause: null,
 };
 
 function lesen(): Einstellungen {

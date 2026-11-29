@@ -121,8 +121,9 @@ export function App() {
   const benutzer = sitzung.status === "bereit" ? sitzung.session.user.id : null;
   const zaehlen: Zaehlen = useMemo(
     // Everything counts (Bauplan: no counting switches); per leg it is decided what is aktiv.
-    () => ({ quellen: { gpx: true, overland: true }, ausnahmen, korrekturen }),
-    [ausnahmen, korrekturen],
+    () => ({ quellen: { gpx: true, overland: true }, ausnahmen, korrekturen, zuhause: einstellungen.zuhause }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ausnahmen, korrekturen, einstellungen.zuhause?.[0], einstellungen.zuhause?.[1]],
   );
   // The pen colours live in CSS too (marker swipe behind the percentage).
   const marker = markerJetzt(einstellungen);

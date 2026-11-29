@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Zuhause in den Einstellungen
+- Michi: Zuhause soll man in der App hinterlegen können
+- Einstellungen → Zuhause: zeigt, was gilt („Bei der …straße, automatisch erkannt“ oder „von dir festgelegt“), Knopf „Hier ist mein Zuhause“ (aktueller Standort), „Wieder automatisch erkennen“. Erklärung: rund 60 m zählt nichts, kein Rückblick
+- Festgelegt wird es in den Einstellungen (gehen mit dem Konto mit, Zeilenschutz). Ein festgelegtes Zuhause ist Teil des Schlüssels der gespeicherten Ergebnisse: ändert es sich, wird einmal alles neu gerechnet
+- Oberflächentest „Zuhause“
+
 ## 29.11.2026: Größere Lücken nachzeichnen, mit Zeitcheck
 - Michi: größere Lücken im Weg schließen, wenn der Weg eindeutig ist; Zeit-Plausibilität ja. (Overland-Einstellungen bleiben, „Heute noch offen“ und Familienmodus nicht gewünscht)
 - Zu Fuß/Rad: Lücken bis 300 m statt 150 m, weiterhin nur bei eindeutigem Weg. Neu: Zeitcheck (`maxTempoMs`): Der Weg über die Straßen muss in der Zeit zwischen den beiden Punkten mit höchstens 25 km/h machbar sein; gilt auch für die Pausen-Brücke. Autofahrten (nur Kuli-Linie) mit 200 km/h. 2 Tests
