@@ -1,4 +1,4 @@
-import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel } from "./strassen";
@@ -21,7 +21,8 @@ import { stueckeDerKachel } from "./strassen";
 // 18 (29.11.2026): gaps on foot traced up to 300 m (was 150), with a time check.
 // 19 (29.11.2026): car only from about 35 km/h (cargo e-bike up to 25 km/h is a bike).
 // 20 (29.11.2026): dead ends up to 30 m count when you pass their entrance.
-const ABGLEICH_VERSION = 20;
+// 21 (29.11.2026): route matching adds what the point-by-point matching missed.
+const ABGLEICH_VERSION = 21;
 
 interface Flaeche {
   id: string;
@@ -129,7 +130,11 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // (only with points walked or cycled, never driven).
   const zuFuss = splitLegs(fixes, korrekturen).filter((l) => l.art === "aktiv").flatMap((l) => l.fixes);
   // Gaps between points traced along the streets, where the way is clear (Michi, 22.11.2026).
-  for (const id of nachzeichnen(alle, aktiveFolgen(fixes, korrekturen), aktivIds)) aktivIds.add(id);
+  // Route matching (idea B, Michi 29.11.2026): the most likely connected route of each walked or
+  // cycled run adds what the point-by-point matching missed (Breslauer Straße, Diepenbeekallee).
+  const aktivFolgen = aktiveFolgen(fixes, korrekturen);
+  for (const folge of aktivFolgen) for (const id of routeAbgleich(alle, folge)) aktivIds.add(id);
+  for (const id of nachzeichnen(alle, aktivFolgen, aktivIds)) aktivIds.add(id);
   // Pause bridge (Michi, 28.11.2026): from where the way before ended to where this one begins.
   if (bruecke) for (const id of nachzeichnen(alle, [bruecke], aktivIds, PAUSENBRUECKE_OPTIONEN)) aktivIds.add(id);
   // Car rides too, only for the pen line (never counted): at car speed points are 150–300 m

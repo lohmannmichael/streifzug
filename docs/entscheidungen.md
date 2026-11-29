@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Routenerkennung eingeschaltet (ergänzend)
+- Michi bestätigt: Breslauer Straße, Diepenbeekallee, Am Clarenhof am 29.11. gegangen. Genau diese fand nur die Routenerkennung
+- Neu im Abgleich: Für jeden Lauf zu Fuß/Rad ergänzt `routeAbgleich` die Stücke seiner wahrscheinlichsten Route; alles Bisherige (Punkt-für-Punkt, Lücken, Pausen-Brücken, Fahrbahnen, Stummel, Sackgassen) bleibt
+- Mit Michis Daten (22.–29.11.): +385 m Straße, nichts weg (Emil-Schreiterer-Platz 96, Breslauer Straße 75, Diepenbeekallee 50, Am Clarenhof 48, Aachener Straße 44, Am Kliepesch 25, Frechener Weg 25, Hölderlinstraße 12, An der Alten Post 8). Testwege unverändert. Abgleich-Version 21
+
 ## 29.11.2026: Routenerkennung (Idee B) gebaut, noch nicht eingeschaltet; Messwerkzeug (Idee D)
 - Michi: B „hört sich gut an“, alles umsetzen
 - `routeAbgleich` (packages/core/src/routen.ts, 4 Tests): wahrscheinlichste zusammenhängende Route durchs Straßennetz für alle Punkte eines Wegs (Hidden-Markov-Modell, Viterbi). Kandidaten: Straßenknoten bis 30 m; Passung Punkt–Knoten nach Abstand (σ 10 m); Passung zweier Punkte nach |Weg über die Straßen − Luftlinie| (β 20 m). Wo keine Verbindung besteht, beginnt die Kette neu
