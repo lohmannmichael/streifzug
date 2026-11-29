@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Straße vor dem Haus
+- Michi: Die Ludwig-Jahn-Straße direkt beim Haus war weiß
+- Ursache: Punkte bis 60 m ums Zuhause zählen nicht (Bewegung im Haus), also begann jeder Weg 60 m entfernt
+- Neu (`hausBruecken`, 2 Tests): Beginnt ein Weg zu Hause, wird vom Zuhause bis zum ersten Punkt draußen über die Straßen nachgezeichnet (wie die Pausen-Brücke: nur bei eindeutigem Weg, das Zuhause darf bis 70 m neben der Straße liegen); ebenso vom letzten Punkt bis nach Hause. Nur zu Fuß und mit dem Rad, nicht nach Autofahrten
+- Mit Michis Wegen: Ludwig-Jahn-Straße +41 m, durchgehend gelb. Abgleich-Version 23
+
 ## 29.11.2026: Beide Fahrbahnen gelb, Lücken zwischen Tagen geschlossen
 - Michi: Straßen mit zwei Fahrbahnen (Aachener Straße, Goethestraße) in beide Richtungen markieren
 - Neu (`eineLinieJeStrasse`, 2 Tests): Beide gelben Fahrbahnen werden gezeichnet (vorher nur die nördliche bzw. westliche). Stummel werden weiter mit einer Fahrbahn gesucht, damit Verbindungsstücke zur anderen Fahrbahn nicht als Kringel erscheinen. Zählen unverändert (jede Fahrbahn halb)

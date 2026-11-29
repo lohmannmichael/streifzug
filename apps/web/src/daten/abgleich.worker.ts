@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { ausnahmeAufloesen, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
+import { ausnahmeAufloesen, hausBruecken, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
 import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds, zuhauseSchluesselSetzen } from "./rechnen";
 import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
@@ -345,7 +345,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     // One broken outing must not stop all the others: it is skipped (and tried again next time).
     let r: Awaited<ReturnType<typeof abgleichen>>;
     try {
-      r = await abgleichen(ohneZuhause(s.fixes, heim), s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0));
+      r = await abgleichen(ohneZuhause(s.fixes, heim), s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0), hausBruecken(s.fixes, heim));
     } catch (e) {
       console.warn("Weg übersprungen", s.id, e);
       uebersprungen.push(s.id);

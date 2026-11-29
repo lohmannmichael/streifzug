@@ -7,7 +7,7 @@
  *   cd apps/web && NODE_USE_ENV_PROXY=1 npx tsx src/werkzeuge/plan.ts /pfad/zu/punkte.json /pfad/zu/plan.geojson
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { artJePunkt, cleanFixes, eineLinieJeStrasse, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
+import { artJePunkt, hausBruecken, cleanFixes, eineLinieJeStrasse, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
 import { abgleichen } from "../daten/rechnen";
 import { stueckeDerKachel, strassenName } from "../daten/strassen";
 
@@ -30,7 +30,7 @@ for (const w of wege) {
   const ohne = ohneZuhause(w, heim);
   davor = w.at(-1);
   if (ohne.length < 2) continue;
-  const r = await abgleichen(ohne, true, [], vorher);
+  const r = await abgleichen(ohne, true, [], vorher, hausBruecken(w, heim));
   const name = new Date(w[0]!.t).toISOString().slice(0, 16);
   for (const p of r.aktiv) {
     aktiv.set(p.id, p);

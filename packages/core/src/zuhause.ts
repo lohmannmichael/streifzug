@@ -31,3 +31,24 @@ export function ohneZuhause(fixes: readonly Fix[], zuhause: LonLat | null, radiu
   if (!zuhause) return [...fixes];
   return fixes.filter((f) => distanceM([f.lon, f.lat], zuhause) > radiusM);
 }
+
+/**
+ * Bridges from home (Michi, 29.11.2026: the street in front of the house stayed white). The points
+ * around home are left out, so a way starting at home begins some 60 m away. Returns pairs of
+ * points to be traced along the streets (like the pause bridge): home and the first point outside
+ * at the start, the last point outside and home at the end.
+ */
+export function hausBruecken(fixes: readonly Fix[], zuhause: LonLat | null, radiusM = ZUHAUSE_RADIUS_M): Fix[][] {
+  if (!zuhause || fixes.length < 2) return [];
+  const daheim = (f: Fix) => distanceM([f.lon, f.lat], zuhause) <= radiusM;
+  const out: Fix[][] = [];
+  // At the door: home itself, at the time of the first (last) point at home, so the time check is
+  // generous (the points at home lie anywhere in the zone, often right at its edge).
+  const tuer = (f: Fix): Fix => ({ ...f, lon: zuhause[0], lat: zuhause[1], acc: 5 });
+  const raus = fixes.findIndex((f) => !daheim(f));
+  if (raus > 0) out.push([tuer(fixes[0]!), fixes[raus]!]);
+  let rein = -1;
+  for (let i = fixes.length - 1; i >= 0 && daheim(fixes[i]!); i--) rein = i;
+  if (rein > 0 && !daheim(fixes[rein - 1]!) && rein - 1 >= raus) out.push([fixes[rein - 1]!, tuer(fixes.at(-1)!)]);
+  return out;
+}
