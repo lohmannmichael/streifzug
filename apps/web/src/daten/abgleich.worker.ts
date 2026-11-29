@@ -235,7 +235,19 @@ async function kartenStandAktuell(): Promise<string> {
 }
 
 function andereLaden(): Promise<Map<string, Kopf>> {
-  andere ??= kartenStandAktuell().then(() => importeLaden(QUELLEN)).then((liste) => {
+  andere ??= kartenStandAktuell().then(() => importeLaden(QUELLEN)).then(async (roh) => {
+    // Stored ways are cleaned again with the current rules (Michi, 29.11.2026: Bahnstraße stayed
+    // blue, the way of 28.11. was stored before spikes were filtered). A changed way is saved; its
+    // point count changes, so its stored result no longer fits and it is worked out again.
+    const geaendert: Streifzug[] = [];
+    const liste = roh.map((s) => {
+      const sauber = cleanFixes([...s.fixes]);
+      if (sauber.length === s.fixes.length || sauber.length < 2) return s;
+      const neu = { ...s, fixes: sauber, startedAt: sauber[0]!.t, endedAt: sauber.at(-1)!.t };
+      geaendert.push(neu);
+      return neu;
+    });
+    if (geaendert.length) await vieleSpeichern(geaendert);
     const m = new Map<string, Kopf>();
     for (const s of liste) {
       const n = s.fixes.length;

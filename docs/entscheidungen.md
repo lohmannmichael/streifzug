@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Gespeicherte Wege mit den heutigen Regeln bereinigen (Bahnstraße blau)
+- Michi: Auf der Bahnstraße (Raabestraße bis Schützenweg) war er mit dem Rad bzw. zu Fuß, sie ist blau
+- Ursache: Der Weg vom 28.11. (16:13–16:19) war mit einzelnen GPS-Ausreißern (200–380 m weg und zurück, „70–370 km/h“) gespeichert, bevor der Ausreißer-Filter kam. Neue Punkte werden gefiltert, gespeicherte Wege nicht: ohne Filter wird das Stück eine Autofahrt
+- Neu: Beim Laden werden alle gespeicherten Wege einmal mit den aktuellen Regeln bereinigt (`cleanFixes`); ändert sich ein Weg, wird er gespeichert und nur er neu gerechnet (seine Punktzahl gehört zum Schlüssel des gespeicherten Ergebnisses)
+- Oberflächentest „Pass → Orte“ zählt nur Orte (abends wurde der Freising-Testweg zusätzlich als Reise gezeigt)
+
 ## 29.11.2026: Polaroid im Dunkelmodus, Gelb kommt mit dem Stift
 - Michi: Im Dunkelmodus sieht das Polaroid nicht gut aus; beim Abspielen kommt Gelb erst im Nachhinein, Fehler vor dem Strich
 - Dunkel: Das Polaroid bleibt helles Fotopapier (#f2f0ea) mit dunkler Schrift auf der stärker abgedunkelten Karte; nur die Karte im Fenster ist dunkel. Tintenlinie und Stiftspitze des Rückblicks (und die Live-Spur) sind im Dunkeln hell (#e6ebf5), vorher dunkelblau auf Schwarz
