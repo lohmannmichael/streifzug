@@ -85,3 +85,15 @@ describe("pausenBruecke (Michi, 28.11.2026: Danziger Straße)", () => {
     expect([...nachzeichnen(stuecke, [b], new Set(), PAUSENBRUECKE_OPTIONEN)].sort()).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("nachzeichnen: größere Lücken mit Zeitcheck (Michi, 29.11.2026)", () => {
+  const gerade = [strasse("a", [0, 0], [100, 0]), strasse("b", [100, 0], [200, 0]), strasse("c", [200, 0], [280, 0]), strasse("d", [280, 0], [300, 0])];
+
+  it("traces a clear gap of 280 m on foot", () => {
+    expect([...nachzeichnen(gerade, [[fix(0, 0, 0), fix(280, 0, 200)]], new Set())].sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("not when the time is too short for the way (over 25 km/h)", () => {
+    expect(nachzeichnen(gerade, [[fix(0, 0, 0), fix(280, 0, 20)]], new Set()).size).toBe(0);
+  });
+});

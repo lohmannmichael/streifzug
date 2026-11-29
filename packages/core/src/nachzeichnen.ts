@@ -27,16 +27,24 @@ export interface NachzeichnenOptionen {
    * carriageways side by side may not be joined in the map data).
    */
   alleNahen?: boolean;
+  /**
+   * Time check (Michi, 29.11.2026): the way along the streets must fit the time between the two
+   * points at this speed at most (m/s); a way you could not have made in that time is not traced.
+   */
+  maxTempoMs?: number;
 }
 
 export const NACHZEICHNEN_STANDARD: NachzeichnenOptionen = {
   minM: 15,
-  maxM: 150,
+  // 29.11.2026: up to 300 m (was 150), with the time check below; still only when the way is clear.
+  maxM: 300,
   fangM: 20,
   umwegFaktor: 1.3,
   zuschlagM: 20,
   eindeutigFaktor: 1.25,
   anteil: 0.6,
+  // On foot or by bike: at most 25 km/h along the traced way.
+  maxTempoMs: 25 / 3.6,
 };
 
 interface Kante {
@@ -172,6 +180,8 @@ export function nachzeichnen(pieces: readonly Piece[], folgen: readonly Fix[][],
           }
       }
       if (!best || ka === null || kb === null) continue;
+      const sekunden = (punkte[i]!.t - punkte[i - 1]!.t) / 1000;
+      if (o.maxTempoMs !== undefined && sekunden > 0 && best.laenge / sekunden > o.maxTempoMs) continue;
       // A second way that avoids the first one: if it is almost as short, the gap is unclear.
       const strafe = new Set<string>();
       let u = ka;
@@ -206,7 +216,7 @@ const BRUECKE_MAX_M = 500;
 const BRUECKE_MIN_M = 30;
 
 /** Tracing a pause bridge: further than a normal gap; where you stood (a garden, a playground) may lie up to 70 m from the street; still only when the way is clear. */
-export const PAUSENBRUECKE_OPTIONEN: Partial<NachzeichnenOptionen> = { maxM: 650, umwegFaktor: 1.4, zuschlagM: 40, fangM: 70, alleNahen: true };
+export const PAUSENBRUECKE_OPTIONEN: Partial<NachzeichnenOptionen> = { maxM: 650, umwegFaktor: 1.4, zuschlagM: 40, fangM: 70, alleNahen: true, maxTempoMs: 25 / 3.6 };
 
 /**
  * Pause bridge (Michi, 28.11.2026: "Danziger Straße"; "wo ich hingehe, muss ich auch wieder

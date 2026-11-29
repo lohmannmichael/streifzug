@@ -18,7 +18,8 @@ import { stueckeDerKachel } from "./strassen";
 // 15 (26.11.2026): crossings (short footways across a street) are left out.
 // 16 (29.11.2026): single GPS spikes dropped; pause bridges between two ways.
 // 17 (29.11.2026): points around home left out.
-const ABGLEICH_VERSION = 17;
+// 18 (29.11.2026): gaps on foot traced up to 300 m (was 150), with a time check.
+const ABGLEICH_VERSION = 18;
 
 interface Flaeche {
   id: string;
@@ -123,7 +124,7 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // Car rides too, only for the pen line (never counted): at car speed points are 150–300 m
   // apart, so gaps are traced up to 400 m along the shortest way; two carriageways side by side
   // are no reason to leave the gap open here, as nothing is counted (Michi, 24.11.2026).
-  for (const id of nachzeichnen(alle, folgenDerArt(fixes, korrekturen, "gefahren"), gefahrenIds, { maxM: 400, eindeutigFaktor: 0.99, fangM: 25, alleNahen: true })) if (!aktivIds.has(id)) gefahrenIds.add(id);
+  for (const id of nachzeichnen(alle, folgenDerArt(fixes, korrekturen, "gefahren"), gefahrenIds, { maxM: 400, eindeutigFaktor: 0.99, fangM: 25, alleNahen: true, maxTempoMs: 200 / 3.6 })) if (!aktivIds.has(id)) gefahrenIds.add(id);
   for (const id of eckenSchliessen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   for (const id of lueckenSchliessen(alle, aktivIds)) aktivIds.add(id);
   // Two carriageways: one walked counts the other too (Michi, 22.11.2026).

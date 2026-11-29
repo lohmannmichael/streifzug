@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Größere Lücken nachzeichnen, mit Zeitcheck
+- Michi: größere Lücken im Weg schließen, wenn der Weg eindeutig ist; Zeit-Plausibilität ja. (Overland-Einstellungen bleiben, „Heute noch offen“ und Familienmodus nicht gewünscht)
+- Zu Fuß/Rad: Lücken bis 300 m statt 150 m, weiterhin nur bei eindeutigem Weg. Neu: Zeitcheck (`maxTempoMs`): Der Weg über die Straßen muss in der Zeit zwischen den beiden Punkten mit höchstens 25 km/h machbar sein; gilt auch für die Pausen-Brücke. Autofahrten (nur Kuli-Linie) mit 200 km/h. 2 Tests
+- Mit Michis Daten: +273 m (Braugasse, Moltkestraße). Testwege unverändert. Abgleich-Version 18
+- Fußwege (Park, Wald, Radwege abseits, Treppen) bleiben, wie sie sind: gelb gezeichnet, zählen nicht; „neu gesehen“ zählt sie mit
+
 ## 29.11.2026: Autobahn zählt nicht, das Schild sagt es
 - Michi: Zählt die Autobahnauffahrt (Weiden-Ost) zu den Prozenten? Sie soll auf der Karte sein, aber nicht zählen, und man soll sehen, ob eine Straße zählt
 - Antwort: Autobahnen, ihre Auf- und Abfahrten und Kraftfahrstraßen zählen schon jetzt nicht (sind keine Stücke) und stehen auf der Grundkarte
