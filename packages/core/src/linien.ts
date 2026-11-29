@@ -109,6 +109,9 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
   return { gelb: alle, rot: rot.filter((p) => !gelbe(p, o.rotM, () => true)) };
 }
 
+/** A bit of path on its own shorter than this is not drawn. */
+const WEG_ALLEIN_M = 80;
+
 /** Ends closer than this are one point (pieces are cut at tile edges, coordinates differ a little). */
 const GLEICH_M = 2;
 
@@ -173,8 +176,13 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
       randpunkte.push(punkt);
     }
     const laenge = kette.reduce((m, i) => m + liste[i]!.lengthM, 0);
+    // Paths (never counted) are cut shorter (Michi, 29.11.2026: "warum sind da so kleine Linien?"):
+    // a path branching off is a stub up to twice as long, a bit of path on its own up to WEG_ALLEIN_M
+    // (GPS wobble during a visit, a bulge of the cycleway beside the street).
+    const nurWege = kette.every((i) => liste[i]!.kind === "path");
+    const grenze = nurWege ? 2 * maxM : maxM;
     // Loops may be up to twice as long as stubs (a turning link down to the other carriageway).
-    if (laenge >= 2 * maxM) continue;
+    if (laenge >= Math.max(2 * maxM, nurWege ? WEG_ALLEIN_M : 0)) continue;
     const inKette = new Set(kette.map((i) => liste[i]!.id));
     // A loose end near another drawn piece: it ends at something hidden beside the line (sidewalk,
     // the other carriageway). Pieces at the stub's other end do not count (it is always near them).
@@ -193,8 +201,9 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
     const lose = [r0, r1].filter((k) => !kreuzung(k));
     // A loose end at something hidden may reach twice as far (a link over to the other carriageway).
     const stummel =
-      (kreuzungen === 1 && (laenge < maxM || nahe(lose[0]!, naheM))) ||
-      (kreuzungen === 0 && laenge < maxM && lose.filter((k) => nahe(k, naheM)).length === 1);
+      (kreuzungen === 1 && (laenge < grenze || (laenge < 2 * maxM && nahe(lose[0]!, naheM)))) ||
+      (kreuzungen === 0 && laenge < maxM && lose.filter((k) => nahe(k, naheM)).length === 1) ||
+      (kreuzungen === 0 && nurWege && laenge < WEG_ALLEIN_M);
     // Leaves the line and comes back close by (turning loop, U-turn link, the "V" of a junction
     // down to the other carriageway): ends at most maxM apart and the way between clearly longer.
     const abstand = Math.hypot(punkte[r0]![0] - punkte[r1]![0], punkte[r0]![1] - punkte[r1]![1]);

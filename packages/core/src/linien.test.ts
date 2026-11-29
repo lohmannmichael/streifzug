@@ -22,8 +22,9 @@ describe("eineLinieJeStrasse", () => {
   });
 
   it("keeps a path that has no yellow street beside it (park, Schleichweg)", () => {
-    const r = eineLinieJeStrasse([stueck("strasse", 0), stueck("parkweg", 60, "path")], []);
-    expect(ids(r.gelb)).toEqual(["parkweg", "strasse"]);
+    const park = [0, 25, 50, 75].map((x) => stueck(`parkweg${x}`, 60, "path", 1, x));
+    const r = eineLinieJeStrasse([stueck("strasse", 0), ...park], []);
+    expect(ids(r.gelb)).toEqual(["parkweg0", "parkweg25", "parkweg50", "parkweg75", "strasse"]);
   });
 
   it("draws both yellow carriageways (Michi, 29.11.2026)", () => {
@@ -114,9 +115,22 @@ describe("eineLinieJeStrasse: Stummel", () => {
     expect(ids(r.gelb)).toContain("q2");
   });
 
-  it("keeps the ends of the main line and a short piece on its own (park path)", () => {
-    const r = eineLinieJeStrasse([...hauptstrasse(), linie("park", [0, 300], [20, 300], "path")], []);
-    expect(r.gelb).toHaveLength(5);
+  it("keeps the ends of the main line, a short street on its own and a long park path", () => {
+    const park = [0, 30, 60, 90].map((x) => linie(`park${x}`, [x, 300], [x + 30, 300], "path"));
+    const r = eineLinieJeStrasse([...hauptstrasse(), linie("gasse", [0, 200], [20, 200]), ...park], []);
+    expect(r.gelb).toHaveLength(9);
+  });
+
+  it("does not draw short path bits on their own (Michi, 29.11.2026: Gut Clarenhof)", () => {
+    const bits = [linie("b1", [0, 300], [30, 300], "path"), linie("b2", [30, 300], [60, 302], "path"), linie("allein", [0, 400], [20, 400], "path")];
+    const r = eineLinieJeStrasse([...hauptstrasse(), ...bits], []);
+    expect(ids(r.gelb)).toEqual(["h0", "h25", "h50", "h75"]);
+  });
+
+  it("does not draw a path branching off for less than 60 m (Michi, 29.11.2026: Aachener Straße)", () => {
+    const ast = [linie("a1", [50, 0], [50, 25], "path"), linie("a2", [50, 25], [70, 40], "path")];
+    const r = eineLinieJeStrasse([...hauptstrasse(), ...ast], []);
+    expect(ids(r.gelb)).toEqual(["h0", "h25", "h50", "h75"]);
   });
 
   it("keeps a short piece between two lines (both ends attached)", () => {

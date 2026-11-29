@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Kurze Wegschnipsel werden nicht gezeichnet
+- Michi: „Warum sind da so kleine Linien?“ (Gut Clarenhof; Radweg an der Aachener Straße östlich der Bonnstraße)
+- Ursache: Bei einem Besuch (Gut Clarenhof, 22.11., eine Stunde) wackelt das GPS, die Routenerkennung legt kurze Wegstücke; neben der Straße bleiben vom versteckten Radweg ein Bogen und ein kurzer Abzweig übrig
+- Neu (Zeichnen, `eineLinieJeStrasse`, 3 Tests): Wegstücke (nie gezählt) werden nicht gezeichnet, wenn sie allein stehen und kürzer als 80 m sind oder nur an einer Stelle abzweigen und kürzer als 60 m sind (Straßen weiter 30 m). Mit Michis Wegen: rund 600 m Wegschnipsel weniger, Straßen unverändert; auch ein kurzer Abzweig im Stadtwald (22.11.) fällt weg
+- Verworfen: Abbiegespuren an Kreuzungen (Bonnstraße) über „die zwei Straßen treffen sich ohnehin“ auszublenden; das traf auch echte kurze Straßenstücke (Bahnstraße, Hölderlinstraße). Besser später über die Kartendaten
+
 ## 29.11.2026: Kurze Sackgasse zählt auch, wenn an der Einmündung Fußwege abgehen
 - Michi: Das Ende der Stichstraße östlich der Schulstraße (zwischen Am Clarenhof und Ostlandstraße) soll gelb sein
 - Ursache: Die letzten 18 m galten nicht als Sackgasse, weil an ihrer Einmündung zwei Fußwege abgehen („geht weiter“)
