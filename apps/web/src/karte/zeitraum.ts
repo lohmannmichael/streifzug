@@ -28,10 +28,27 @@ export const ZEITRAUM_MS = 10_000;
 
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/**
+ * Where most of the ways are (Michi, 27.11.2026: "zu weit raus, man sieht nichts"): the box of
+ * the middle 90 % of the points, so one long ride into town does not zoom the whole month out.
+ */
 function box(wege: readonly { coords: LonLat[] }[]): [[number, number], [number, number]] {
-  let [w, s, o, n] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const weg of wege) for (const [x, y] of weg.coords) [w, s, o, n] = [Math.min(w, x), Math.min(s, y), Math.max(o, x), Math.max(n, y)];
-  return [[w, s], [o, n]];
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const weg of wege)
+    for (const [x, y] of weg.coords) {
+      xs.push(x);
+      ys.push(y);
+    }
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  const q = (l: number[], f: number) => l[Math.min(l.length - 1, Math.max(0, Math.floor(f * (l.length - 1))))]!;
+  return [[q(xs, 0.05), q(ys, 0.05)], [q(xs, 0.95), q(ys, 0.95)]];
+}
+
+/** The hatching of the quarters is hidden while a period plays (Michi, 27.11.2026). */
+function schraffurZeigen(karte: MapLibreMap, an: boolean) {
+  for (const l of karte.getStyle()?.layers ?? []) if (l.id.startsWith("schraffur-") || l.id.startsWith("komplett-")) karte.setLayoutProperty(l.id, "visibility", an ? "visible" : "none");
 }
 
 /** Areas: a way belongs to the first group whose start lies within about 40 km. */
@@ -75,6 +92,7 @@ export function zeitraumAbspielen(karte: MapLibreMap, daten: { wege: ZeitraumWeg
   const ziehenWar = karte.dragPan.isEnabled();
   karte.dragPan.disable();
   const rand = { top: 90, bottom: k.untenFrei + 30, left: 30, right: 30 };
+  schraffurZeigen(karte, false);
 
   const aufraeumen = () => {
     cancelAnimationFrame(bild);
@@ -103,6 +121,7 @@ export function zeitraumAbspielen(karte: MapLibreMap, daten: { wege: ZeitraumWeg
   if (plan.abschnitte.length === 0 || ruhig()) {
     zeiten.push(window.setTimeout(ende, ruhig() ? 600 : 300));
     return () => {
+      schraffurZeigen(karte, true);
       if (!aus) {
         aus = true;
         aufraeumen();
@@ -158,6 +177,7 @@ export function zeitraumAbspielen(karte: MapLibreMap, daten: { wege: ZeitraumWeg
   };
   zeiten.push(window.setTimeout(() => (bild = requestAnimationFrame(schritt)), 300));
   return () => {
+    schraffurZeigen(karte, true);
     if (!aus) {
       aus = true;
       aufraeumen();

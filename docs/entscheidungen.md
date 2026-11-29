@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 27.11.2026: Monatsrückblick ohne Schraffur, näher dran, Zahl in einer Zeile
+- Michi: Beim Monatsrückblick keine Schraffur, näher heranzoomen (man sah nichts), die gelb markierte Kilometerzahl stimmte nicht
+- Schraffur und Feinschraffur der Viertel sind ausgeblendet, solange ein Zeitraum läuft und seine Zahlen stehen; nach „Fertig“ wieder da
+- Ausschnitt: die mittleren 90 % aller Punkte statt aller (eine lange Fahrt in die Stadt zoomt nicht mehr den ganzen Monat heraus)
+- Zahl: „26,1 km“ brach um, die Markierung saß falsch. Jetzt eine Zeile, Schrift passt sich der Breite an
+- Offen: „neu gesehen“ zählt Straßen (Doppelfahrbahnen halb) und Fußwege voll; die Prozente zählen nur Straßen. Falls Michi das meinte: auf nur Straßen umstellen
+
 ## 27.11.2026: Polaroid größer, Hintergrund verschwommen, „Fertig“, Punkt bleibt im Bild, Linie gerade
 - Michi: Polaroid größer, Hintergrund mehr verschwimmen, klare Möglichkeit zum Schließen; beim Rad lief der Punkt aus dem Bild; die Linie wackelt, lieber „lang gezogen“
 - Polaroid bis 460 px breit (94 % der Breite). Um das Bildfenster herum vier Flächen mit Weichzeichner und leichter Abdunklung (das Fenster selbst bleibt scharf). Die Kartenknöpfe sind ausgeblendet, solange es offen ist (man sah sie durchs Fenster)
