@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 29.11.2026: Routenerkennung (Idee B) gebaut, noch nicht eingeschaltet; Messwerkzeug (Idee D)
+- Michi: B „hört sich gut an“, alles umsetzen
+- `routeAbgleich` (packages/core/src/routen.ts, 4 Tests): wahrscheinlichste zusammenhängende Route durchs Straßennetz für alle Punkte eines Wegs (Hidden-Markov-Modell, Viterbi). Kandidaten: Straßenknoten bis 30 m; Passung Punkt–Knoten nach Abstand (σ 10 m); Passung zweier Punkte nach |Weg über die Straßen − Luftlinie| (β 20 m). Wo keine Verbindung besteht, beginnt die Kette neu
+- Messwerkzeug `apps/web/src/werkzeuge/vergleich.ts`: vergleicht für eine Datei mit Punkten (liegt nie im Repo) das heutige Verfahren mit der Routenerkennung, in Metern und nach Straßen
+- Ergebnis mit Michis Woche (23.–29.11., nur lesend): heute 12,8 km Straße, Routenerkennung allein 11,2 km. Der Unterschied kommt vor allem von den Ergänzungen, die die Routenerkennung noch nicht hat (zweite Fahrbahn Aachener Straße 786 m, Pausen-Brücken, Lücken). Nur die Routenerkennung findet u. a. Breslauer Straße (75 m), Diepenbeekallee (50 m), Am Clarenhof (48 m): Michi prüft, ob er dort war
+- Deshalb nicht umgeschaltet. Nächster Schritt: Routenerkennung statt des Punkt-für-Punkt-Abgleichs, die Ergänzungen bleiben; mit Michis Antworten zu den Straßen als Wahrheit messen; erst umschalten, wenn weniger fehlt und nichts Falsches dazukommt
+
 ## 29.11.2026: Ganz kurze Sackgassen zählen beim Vorbeigehen
 - Michi: Ganz kurze Sackgassen dürfen beim Vorbeigehen zählen; längere muss man gehen
 - Neu (`sackgassenGesehen`, 4 Tests): Eine Gruppe nicht gegangener Straßenstücke von zusammen höchstens 30 m, die an einer Stelle an Gelb anschließt und sonst nirgends hinführt (kein Fußweg, keine Straße am Ende), zählt, wenn ein Punkt zu Fuß/Rad höchstens 20 m an die Einmündung herankam. Das gilt auch für den kurzen Rest einer fast ganz gegangenen Sackgasse

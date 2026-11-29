@@ -47,7 +47,7 @@ export const NACHZEICHNEN_STANDARD: NachzeichnenOptionen = {
   maxTempoMs: 25 / 3.6,
 };
 
-interface Kante {
+export interface Kante {
   nach: number;
   laenge: number;
   stueck: string;
@@ -56,7 +56,7 @@ interface Kante {
 const M_LAT = 111_195;
 
 /** Street network from pieces: nodes are the vertices (rounded to about 1 m), edges their segments. */
-function netz(pieces: readonly Piece[]) {
+export function netz(pieces: readonly Piece[]) {
   const id = new Map<string, number>();
   const lage: LonLat[] = [];
   const kanten: Kante[][] = [];
