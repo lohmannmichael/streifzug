@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { ausnahmeAufloesen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
+import { ausnahmeAufloesen, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
 import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds, zuhauseSchluesselSetzen } from "./rechnen";
 import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
@@ -395,6 +395,20 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
       gefahren.set(pid, p);
       if (t < (gefahrenAb.get(pid) ?? Infinity)) gefahrenAb.set(pid, t);
     }
+  }
+  // Short gaps between ways of different days (Michi, 29.11.2026: Aachener Straße).
+  const umgebung: Piece[] = [];
+  for (const k of new Set([...gesehen.keys()].map((id) => id.split(":")[0]!))) {
+    const [kz, kx, ky] = k.split("/").map(Number) as [number, number, number];
+    for (const p of await stueckeDerKachel({ z: kz, x: kx, y: ky }).catch(() => [] as Piece[])) umgebung.push(p);
+  }
+  const seitGesehen = new Map([...gesehen.keys()].map((id) => [id, aktivAb.get(id) ?? Date.now()] as const));
+  const nachId = new Map(umgebung.map((p) => [p.id, p]));
+  for (const [pid, t] of lueckenZwischenWegen(umgebung, seitGesehen)) {
+    const p = nachId.get(pid);
+    if (!p || ausnahmen.has(pid)) continue;
+    gesehen.set(pid, p);
+    aktivAb.set(pid, t);
   }
   for (const pid of gesehen.keys()) gefahren.delete(pid);
   zuletztGesehen = new Set(gesehen.keys());

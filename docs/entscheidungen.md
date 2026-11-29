@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Beide Fahrbahnen gelb, Lücken zwischen Tagen geschlossen
+- Michi: Straßen mit zwei Fahrbahnen (Aachener Straße, Goethestraße) in beide Richtungen markieren
+- Neu (`eineLinieJeStrasse`, 2 Tests): Beide gelben Fahrbahnen werden gezeichnet (vorher nur die nördliche bzw. westliche). Stummel werden weiter mit einer Fahrbahn gesucht, damit Verbindungsstücke zur anderen Fahrbahn nicht als Kringel erscheinen. Zählen unverändert (jede Fahrbahn halb)
+- Aachener Straße hatte auf beiden Fahrbahnen 25 m weiß: Die Nachbarstücke stammten von verschiedenen Tagen, Lücken wurden nur innerhalb eines Wegs geschlossen. Neu (`lueckenZwischenWegen`, 2 Tests): dieselbe Regel (bis 40 m, an beiden Enden gelb) über alle Wege, zählt ab dem späteren Tag. Mit Michis Wegen: 5 Stellen, zusammen 140 m (Aachener Straße, Lessingstraße)
+
 ## 29.11.2026: Stücke enden an Kreuzungen
 - Michi (Screenshots 29.11.): Lücken an Ecken (Kronstädter/Bistritzer Straße, Am Kliepesch/Am Clarenhof, Frechener Weg/Gertrudisstraße) und ein Stummel, wo er nicht war (Ignystraße)
 - Ursache: Straßen wurden in 25-m-Stücke geteilt, ohne auf Kreuzungen zu achten. Ein Eckstück reichte um die Ecke; halb befahren blieb es weiß (Lücke), gezählt ragte es in die Seitenstraße (Stummel)

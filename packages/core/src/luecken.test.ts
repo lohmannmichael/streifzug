@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eckenSchliessen, lueckenSchliessen, sackgassenGesehen, stummelEntfernen } from "./luecken";
+import { eckenSchliessen, lueckenSchliessen, lueckenZwischenWegen, sackgassenGesehen, stummelEntfernen } from "./luecken";
 import type { Piece } from "./pieces";
 
 const M = 1 / 111_195;
@@ -169,5 +169,20 @@ describe("sackgassenGesehen (Michi, 29.11.2026: ganz kurze Sackgassen zählen be
   it("not a short piece that leads on to another street (no dead end)", () => {
     const weiter = { ...stueck("weiter", 100, 200), id: "weiter", coords: [[6.83 + 25 * OST, 50.94 + 100 * M], [6.83 + 25 * OST, 50.94 + 200 * M]] as Piece["coords"] };
     expect(sackgassenGesehen([a, b, quer("kurz", 0, 25), weiter], new Set(["a", "b"]), vorbei).size).toBe(0);
+  });
+});
+
+describe("lueckenZwischenWegen (Michi, 29.11.2026: Aachener Straße)", () => {
+  const a = stueck("a", 0, 80);
+  const kurz = stueck("kurz", 80, 105);
+  const b = stueck("b", 105, 200);
+
+  it("fills a short piece between pieces walked on different days, from the later day on", () => {
+    const r = lueckenZwischenWegen([a, kurz, b], new Map([["a", 1000], ["b", 5000]]));
+    expect([...r]).toEqual([["kurz", 5000]]);
+  });
+
+  it("leaves a dead end open", () => {
+    expect(lueckenZwischenWegen([a, kurz], new Map([["a", 1000]])).size).toBe(0);
   });
 });

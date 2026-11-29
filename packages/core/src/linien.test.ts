@@ -26,27 +26,14 @@ describe("eineLinieJeStrasse", () => {
     expect(ids(r.gelb)).toEqual(["parkweg", "strasse"]);
   });
 
-  it("draws only one of two yellow carriageways", () => {
+  it("draws both yellow carriageways (Michi, 29.11.2026)", () => {
     const r = eineLinieJeStrasse([stueck("nord", 12, "street", 0.5), stueck("sued", -12, "street", 0.5)], []);
-    expect(r.gelb).toHaveLength(1);
+    expect(ids(r.gelb)).toEqual(["nord", "sued"]);
   });
 
-  it("keeps the same carriageway along the whole street, whatever the piece ids", () => {
-    const gelb = [
-      stueck("a-nord", 12, "street", 0.5, 0),
-      stueck("z-sued", -12, "street", 0.5, 0),
-      stueck("z-nord", 12, "street", 0.5, 25),
-      stueck("a-sued", -12, "street", 0.5, 25),
-    ];
-    expect(ids(eineLinieJeStrasse(gelb, []).gelb)).toEqual(["a-nord", "z-nord"]);
-  });
-
-  it("keeps the western carriageway of a north–south street, also when pieces lean either way", () => {
-    const nordSued = (id: string, ostM: number, kipp: number, nordM: number): Piece => ({
-      id, kind: "street", weight: 0.5, lengthM: 25, coords: [at(ostM, nordM), at(ostM + kipp, nordM + 25)], mid: at(ostM + kipp / 2, nordM + 12.5),
-    });
-    const gelb = [nordSued("z-west", -12, 0.5, 0), nordSued("a-ost", 12, 0.5, 0), nordSued("a-west", -12, -0.5, 25), nordSued("z-ost", 12, -0.5, 25)];
-    expect(ids(eineLinieJeStrasse(gelb, []).gelb)).toEqual(["a-west", "z-west"]);
+  it("draws no pen line beside either yellow carriageway", () => {
+    const r = eineLinieJeStrasse([stueck("nord", 12, "street", 0.5), stueck("sued", -12, "street", 0.5)], [stueck("rot", -14, "street", 0.5)]);
+    expect(r.rot).toEqual([]);
   });
 
   it("draws a single carriageway when only one is yellow", () => {

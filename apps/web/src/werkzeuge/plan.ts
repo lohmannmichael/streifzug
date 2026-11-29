@@ -7,9 +7,9 @@
  *   cd apps/web && NODE_USE_ENV_PROXY=1 npx tsx src/werkzeuge/plan.ts /pfad/zu/punkte.json /pfad/zu/plan.geojson
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { artJePunkt, cleanFixes, eineLinieJeStrasse, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
+import { artJePunkt, cleanFixes, eineLinieJeStrasse, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
 import { abgleichen } from "../daten/rechnen";
-import { strassenName } from "../daten/strassen";
+import { stueckeDerKachel, strassenName } from "../daten/strassen";
 
 const [datei, ziel] = process.argv.slice(2);
 if (!datei || !ziel) throw new Error("Datei mit Punkten und Zieldatei angeben");
@@ -40,6 +40,14 @@ for (const w of wege) {
   const arten = artJePunkt(ohne);
   ohne.forEach((f, i) => punkte.push({ type: "Feature", properties: { ebene: "punkt", weg: name, t: new Date(f.t).toISOString(), art: arten[i], acc: f.acc }, geometry: { type: "Point", coordinates: [f.lon, f.lat] } }));
 }
+// As in the worker: short gaps between ways of different days.
+const umgebung: Piece[] = [];
+for (const k of new Set([...aktiv.keys()].map((id) => id.split(":")[0]!))) {
+  const [z, x, y] = k.split("/").map(Number) as [number, number, number];
+  for (const p of await stueckeDerKachel({ z, x, y })) umgebung.push(p);
+}
+const nachId = new Map(umgebung.map((p) => [p.id, p]));
+for (const [id] of lueckenZwischenWegen(umgebung, new Map([...aktiv.keys()].map((id) => [id, 0] as const)))) aktiv.set(id, nachId.get(id)!);
 for (const id of aktiv.keys()) gefahren.delete(id);
 const zaehlend = [...aktiv.values()].filter((p) => p.kind === "street" || p.kind === "path");
 const linien = eineLinieJeStrasse(zaehlend, [...gefahren.values()]);

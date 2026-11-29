@@ -6,8 +6,8 @@ import type { Piece } from "./pieces";
  * One line per street on the map (Michi, 22.11.2026): counting already takes every street once,
  * but drawing showed several strokes side by side. Only what is drawn changes:
  * - a path (sidewalk, cycleway) running beside a yellow street is not drawn,
- * - of two yellow carriageways of one street only one is drawn, always the same side (north,
- *   or west for streets running north–south), so the line does not jump between them,
+ * - of two yellow carriageways both are drawn (Michi, 29.11.2026; before only one), links over to
+ *   the other carriageway are not,
  * - the red pen line is not drawn right beside yellow,
  * - short stubs hanging off the line are not drawn (end of a crossing path, a turning link, a
  *   bit of sidewalk the matching caught): they look like a scribble, not like a walked street.
@@ -99,8 +99,14 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
     return true;
   });
   const ohneStummel = stummelWeg(gezeigt, lat, o.stummelM, o.wegM);
-  const gelbe = nachbarSuche(ohneStummel, lat, o.winkelGrad);
-  return { gelb: ohneStummel, rot: rot.filter((p) => !gelbe(p, o.rotM, () => true)) };
+  // Both carriageways yellow (Michi, 29.11.2026: "in beide Richtungen markieren"). Stubs are still
+  // found with one carriageway, so links over to the other one stay hidden; then the other
+  // carriageway is drawn too.
+  const da = new Set(gezeigt.map((p) => p.id));
+  const zweite = gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id));
+  const alle = [...ohneStummel, ...zweite];
+  const gelbe = nachbarSuche(alle, lat, o.winkelGrad);
+  return { gelb: alle, rot: rot.filter((p) => !gelbe(p, o.rotM, () => true)) };
 }
 
 /** Ends closer than this are one point (pieces are cut at tile edges, coordinates differ a little). */

@@ -291,3 +291,26 @@ export function sackgassenGesehen(kandidaten: readonly Piece[], gesehen: Readonl
   }
   return dazu;
 }
+
+/**
+ * Gaps between ways of different days (Michi, 29.11.2026: Aachener Straße): `lueckenSchliessen`
+ * runs per way, so a short piece between pieces seen on two different days stayed white. Same
+ * rule over all ways together; each filled piece counts from the later of the times at its ends.
+ * `seit`: time from which each seen piece counts.
+ */
+export function lueckenZwischenWegen(kandidaten: readonly Piece[], seit: ReadonlyMap<string, number>, maxM = LUECKE_MAX_M): Map<string, number> {
+  const amKnoten = new Map<string, number>();
+  for (const p of kandidaten) {
+    const t = seit.get(p.id);
+    if (t === undefined) continue;
+    for (const k of [knoten(p.coords[0]!), knoten(p.coords[p.coords.length - 1]!)]) amKnoten.set(k, Math.min(amKnoten.get(k) ?? Infinity, t));
+  }
+  const dazu = lueckenSchliessen(kandidaten, new Set(seit.keys()), maxM);
+  const out = new Map<string, number>();
+  for (const p of kandidaten) {
+    if (!dazu.has(p.id)) continue;
+    const zeiten = [knoten(p.coords[0]!), knoten(p.coords[p.coords.length - 1]!)].map((k) => amKnoten.get(k)).filter((t): t is number => t !== undefined);
+    out.set(p.id, zeiten.length ? Math.max(...zeiten) : Date.now());
+  }
+  return out;
+}
