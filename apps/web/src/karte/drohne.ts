@@ -29,6 +29,8 @@ const UEBERBLICK_MS = 1200;
 const OBEN = 70;
 /** Calm zone: the camera stands still while the pen is within this share of the free area. */
 const RUHE = 0.2;
+/** The pen stays at least this far (px) from the edge of the free area or the picture. */
+const RAND_PX = 40;
 /** Gliding after the pen (ms): high = calm. */
 const GLEITEN_MS = 900;
 const HALTEN_MS = 350;
@@ -190,7 +192,14 @@ export function drohneAbspielen(karte: MapLibreMap, daten: RueckblickDaten, k: R
     const ruhe = RUHE * Math.min(freiB(), freiH());
     if (d <= ruhe) return;
     const f = (1 - ruhe / d) * (1 - Math.exp(-dt / GLEITEN_MS));
-    mitte = { x: mitte.x + (dx * f) / welt, y: mitte.y + (dy * f) / welt };
+    let [rx, ry] = [dx * (1 - f), dy * (1 - f)];
+    // Never out of the picture (Michi, 27.11.2026: by bike the pen ran out of the Polaroid): at
+    // most this close to the edge, else the camera follows at once.
+    const gx = Math.max(0, freiB() / 2 - RAND_PX);
+    const gy = Math.max(0, freiH() / 2 - RAND_PX);
+    rx = Math.max(-gx, Math.min(gx, rx));
+    ry = Math.max(-gy, Math.min(gy, ry));
+    mitte = { x: mitte.x + (dx - rx) / welt, y: mitte.y + (dy - ry) / welt };
     karte.jumpTo({ center: new MercatorCoordinate(mitte.x, mitte.y).toLngLat(), zoom, bearing: 0 });
   };
 

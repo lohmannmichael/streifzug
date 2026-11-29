@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM, type LonLat } from "./geo";
-import { aufStrassen, glaetten } from "./linie";
+import { aufStrassen, glaetten, vereinfachen } from "./linie";
 
 // About 7 m per 0.0001 degrees of longitude in Köln, 11 m per 0.0001 of latitude.
 const Y0 = 50.94;
@@ -99,5 +99,30 @@ describe("aufStrassen an Kreuzungen (Schritt C2: saubere Ecken)", () => {
     const weg = [...[0, 15, 30, 45, 60, 75, 90].map((x) => ost(x, 3)), ...[12, 27, 42, 57, 72].map((y) => ost(103, y))];
     const g = aufStrassen(weg, [a, b]);
     expect(Math.min(...g.map((p) => abstand(p, ost(100))))).toBeLessThan(1.5);
+  });
+});
+
+describe("vereinfachen (27.11.2026: Linie lang gezogen statt wackelig)", () => {
+  it("draws a slightly wobbly straight way as one straight line", () => {
+    const weg = Array.from({ length: 30 }, (_, i) => ost(i * 10, i % 2 ? 1.5 : -1.5));
+    const v = vereinfachen(weg);
+    expect(v.coords.length).toBeLessThanOrEqual(3);
+    expect(v.coords[0]).toEqual(weg[0]);
+    expect(v.coords.at(-1)).toEqual(weg[29]);
+  });
+
+  it("keeps real corners", () => {
+    const ecke = [...Array.from({ length: 10 }, (_, i) => ost(i * 10)), ...Array.from({ length: 10 }, (_, i) => ost(90, (i + 1) * 10))];
+    const v = vereinfachen(ecke);
+    expect(v.coords.some((p) => distanceM(p, ost(90)) < 1)).toBe(true);
+  });
+
+  it("keeps the marks for driven parts and every point where they change", () => {
+    const weg = Array.from({ length: 20 }, (_, i) => ost(i * 10));
+    const gefahren = weg.map((_, i) => i >= 8 && i <= 14);
+    const v = vereinfachen(weg, gefahren);
+    expect(v.gefahren).toHaveLength(v.coords.length);
+    expect(v.coords.some((p) => distanceM(p, ost(80)) < 0.1)).toBe(true);
+    expect(v.coords.some((p) => distanceM(p, ost(140)) < 0.1)).toBe(true);
   });
 });

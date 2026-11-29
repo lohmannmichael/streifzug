@@ -238,3 +238,44 @@ function kreuzung(s1: Seg, s2: Seg): [number, number] | null {
   const t = ((cx - ax) * q[1]! - (cy - ay) * q[0]!) / kreuz;
   return [ax + t * r[0]!, ay + t * r[1]!];
 }
+
+/** Points closer than this (m) to the straight line between their neighbours are left out. */
+const GERADE_M = 3;
+
+/**
+ * Drawn "lang gezogen" (Michi, 27.11.2026: the line wobbled): leaves out the points that lie
+ * within 3 m of a straight line (Douglas–Peucker), so a street is drawn as one calm stroke and
+ * corners stay. Every point where "driven" changes stays, and the marks go along.
+ */
+export function vereinfachen(coords: readonly LonLat[], gefahren?: readonly boolean[]): { coords: LonLat[]; gefahren?: boolean[] } {
+  const n = coords.length;
+  if (n < 3) return { coords: [...coords], ...(gefahren ? { gefahren: [...gefahren] } : {}) };
+  const { hin } = lokal(coords);
+  const behalten = new Array<boolean>(n).fill(false);
+  behalten[0] = behalten[n - 1] = true;
+  if (gefahren) for (let i = 1; i < n; i++) if (gefahren[i] !== gefahren[i - 1]) behalten[i - 1] = behalten[i] = true;
+  // Douglas–Peucker between each two kept points, without recursion.
+  const fest = behalten.flatMap((b, i) => (b ? [i] : []));
+  const stapel: [number, number][] = [];
+  for (let k = 1; k < fest.length; k++) stapel.push([fest[k - 1]!, fest[k]!]);
+  while (stapel.length) {
+    const [a, b] = stapel.pop()!;
+    if (b - a < 2) continue;
+    const [ax, ay] = hin[a]!;
+    const [bx, by] = hin[b]!;
+    const [sx, sy] = [bx - ax, by - ay];
+    const l = sx * sx + sy * sy;
+    let [weitest, d] = [-1, GERADE_M];
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = hin[i]!;
+      const t = l > 0 ? Math.max(0, Math.min(1, ((px - ax) * sx + (py - ay) * sy) / l)) : 0;
+      const e = Math.hypot(px - ax - t * sx, py - ay - t * sy);
+      if (e > d) [weitest, d] = [i, e];
+    }
+    if (weitest === -1) continue;
+    behalten[weitest] = true;
+    stapel.push([a, weitest], [weitest, b]);
+  }
+  const idx = behalten.flatMap((b, i) => (b ? [i] : []));
+  return { coords: idx.map((i) => coords[i]!), ...(gefahren ? { gefahren: idx.map((i) => gefahren[i]!) } : {}) };
+}

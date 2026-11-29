@@ -422,7 +422,7 @@ export function App() {
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [polQuelle?.nr]);
-  const [pol, setPol] = useState<{ nr: number; i: number; lauf: number; fenster: DOMRect | null } | null>(null);
+  const [pol, setPol] = useState<{ nr: number; i: number; lauf: number; fenster: DOMRect | null; fertig?: boolean } | null>(null);
   const polWeiter = useRef(0);
   useEffect(() => {
     if (polQuelle && pol?.nr !== polQuelle.nr) setPol({ nr: polQuelle.nr, i: 0, lauf: 1, fenster: null });
@@ -649,6 +649,7 @@ export function App() {
             if (polaroidAn) {
               // The picture stays a moment, then the next one comes; the last one stays open.
               if (pol && pol.i < stationen.length - 1) polWeiter.current = window.setTimeout(() => polWahl(pol.i + 1), 1000);
+              else setPol((p) => (p ? { ...p, fertig: true } : p));
               return;
             }
             rueckblickFertig();
@@ -676,9 +677,11 @@ export function App() {
             onWahl={polWahl}
             onZu={polaroidZu}
             onFenster={(fenster) => setPol((p) => (p ? { ...p, fenster } : p))}
+            fenster={pol.fenster}
+            fertig={!!pol.fertig}
           />
         )}
-        <div className="karten-knoepfe">
+        <div className="karten-knoepfe" hidden={polaroidAn}>
           <button type="button" className="rund-knopf" aria-label={t.pass.oeffnen} onClick={() => setPass("start")}>
             <IconPass />
           </button>

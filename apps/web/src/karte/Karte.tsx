@@ -1,7 +1,7 @@
 import type { Fix, LonLat, Piece } from "@streifzug/core";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { einraster, glaetten, orteImBlick } from "@streifzug/core";
+import { einraster, glaetten, orteImBlick, vereinfachen } from "@streifzug/core";
 import { orteLaden, type Regionen } from "../daten/regionen";
 import { t } from "../texte/de";
 import { karteBauen, stilNeu } from "./aufbau";
@@ -72,9 +72,13 @@ interface KartenProps {
   stifte: { marker: string; kuli: string; jahresFarben: boolean };
 }
 
-/** Ways drawn nicer (Michi, 25.11.2026): smoothed, then on the seen streets; counting stays as it is. */
+/** Ways drawn nicer (Michi, 25.11.2026): smoothed, on the seen streets, straight; counting stays as it is. */
 function schoen<W extends { coords: LonLat[]; gefahren?: boolean[] }>(wege: readonly W[], raster: ReturnType<typeof einraster>): W[] {
-  return wege.map((w) => ({ ...w, coords: raster(glaetten(w.coords), w.gefahren) }));
+  return wege.map((w) => {
+    // Then drawn "lang gezogen" (Michi, 27.11.2026): points on a straight stretch left out.
+    const v = vereinfachen(raster(glaetten(w.coords), w.gefahren), w.gefahren);
+    return { ...w, coords: v.coords, ...(v.gefahren ? { gefahren: v.gefahren } : {}) };
+  });
 }
 
 export function Karte(props: KartenProps) {

@@ -226,6 +226,7 @@ export const de = {
     wege: (n: number) => (n === 1 ? "1 Weg" : `${n} Wege`),
     unterwegs: "unterwegs",
     neuWort: "neu",
+    fertig: "Fertig",
   },
   rbAnzeige: {
     neu: (strecke: string) => `+${strecke} neu`,

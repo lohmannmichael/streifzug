@@ -24,6 +24,10 @@ export function Polaroid(props: {
   onZu: () => void;
   /** The picture's window on screen, once the frame has landed. */
   onFenster: (r: DOMRect) => void;
+  /** Measured window: around it the map is blurred (Michi, 27.11.2026). */
+  fenster: DOMRect | null;
+  /** The last picture is done: a clear "Fertig" closes. */
+  fertig: boolean;
 }) {
   const foto = useRef<HTMLDivElement>(null);
   const wisch = useRef<number | null>(null);
@@ -41,6 +45,7 @@ export function Polaroid(props: {
 
   return (
     <div className="polaroid-buehne" role="dialog" aria-modal="true" aria-label={t.polaroid.dialog} onClick={props.onZu}>
+      {props.fenster && <Schleier r={props.fenster} />}
       <div
         className="polaroid"
         onClick={(e) => e.stopPropagation()}
@@ -75,11 +80,28 @@ export function Polaroid(props: {
               </button>
             </div>
           )}
+          {/* Always there (no jump of the picture), visible once the last picture is done. */}
+          <button type="button" className="polaroid-fertig" onClick={props.onZu} hidden={!props.fertig}>
+            {t.polaroid.fertig}
+          </button>
         </div>
       </div>
       <button type="button" className="polaroid-zu" aria-label={t.polaroid.schliessen} onClick={props.onZu}>
         <IconSchliessen />
       </button>
     </div>
+  );
+}
+
+/** Blurred, dimmed map around the picture's window (four panels, the window stays sharp). */
+function Schleier(props: { r: DOMRect }) {
+  const { r } = props;
+  return (
+    <>
+      <div className="polaroid-schleier" style={{ top: 0, left: 0, right: 0, height: r.top }} />
+      <div className="polaroid-schleier" style={{ top: r.bottom, left: 0, right: 0, bottom: 0 }} />
+      <div className="polaroid-schleier" style={{ top: r.top, height: r.height, left: 0, width: r.left }} />
+      <div className="polaroid-schleier" style={{ top: r.top, height: r.height, left: r.right, right: 0 }} />
+    </>
   );
 }

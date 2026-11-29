@@ -1,5 +1,13 @@
 # Entscheidungen
 
+## 27.11.2026: Polaroid größer, Hintergrund verschwommen, „Fertig“, Punkt bleibt im Bild, Linie gerade
+- Michi: Polaroid größer, Hintergrund mehr verschwimmen, klare Möglichkeit zum Schließen; beim Rad lief der Punkt aus dem Bild; die Linie wackelt, lieber „lang gezogen“
+- Polaroid bis 460 px breit (94 % der Breite). Um das Bildfenster herum vier Flächen mit Weichzeichner und leichter Abdunklung (das Fenster selbst bleibt scharf). Die Kartenknöpfe sind ausgeblendet, solange es offen ist (man sah sie durchs Fenster)
+- Schließen: Nach dem letzten Bild erscheint unten ein großer Knopf „Fertig“ (Platz ist immer reserviert, das Bild springt nicht). Weiterhin X oben und Tipp neben das Bild. Kein automatisches Schließen, damit man das Ergebnis in Ruhe ansehen kann
+- Punkt im Bild: Die Kamera folgt sofort, wenn der Punkt näher als 40 px an den Rand kommt
+- Linie: nach Glätten und Einrasten werden Punkte weggelassen, die weniger als 3 m neben einer Geraden liegen (Douglas–Peucker, `vereinfachen`, 3 Tests); Stellen, an denen „gefahren“ wechselt, bleiben
+- Zeitreise-Test war wieder von der Uhrzeit abhängig (erster Weg um Mitternacht); er nimmt jetzt den ersten Tag aus der App
+
 ## 26.11.2026: Überwege nicht mehr zeichnen
 - Michi: Ja zum Vorschlag, Fußgänger-Überwege nicht mehr gelb zu zeichnen
 - OpenMapTiles kennzeichnet footway=crossing nicht; erkannt wird ein Überweg an der Form: ein Fußweg von höchstens 50 m (breite Überwege queren zwei Fahrbahnen und Gleise), der eine Straße kreuzt. Seine Linie bleibt intern in der Liste (alle anderen Stück-Kennungen bleiben gleich), nur seine Stücke entfallen. Zählt ohnehin nicht (Fußwege zählen nicht), es geht nur ums Bild

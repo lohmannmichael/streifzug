@@ -23,12 +23,17 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
   // First point: 40 days and 10 hours ago; counted in calendar days (one more before 10 am).
   const erster = Date.now() - (40 * 1440 + 600) * 60_000;
   const tage = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(erster).setHours(0, 0, 0, 0)) / 86_400_000);
-  await expect(schieber).toHaveAttribute("max", String(tage));
+  // The first yellow comes a few minutes after the first point: near midnight one day later.
+  const max = Number(await schieber.getAttribute("max"));
+  expect([tage, tage - 1]).toContain(max);
+  const ersterTag0 = new Date();
+  ersterTag0.setHours(12, 0, 0, 0);
+  ersterTag0.setDate(ersterTag0.getDate() - max);
   await expect(leiste.locator(".prozent")).toHaveAttribute("aria-label", "9,8 Prozent");
 
   // Back to the first day: only the first walk is yellow.
   await schieber.fill("0");
-  await expect(leiste.locator(".ober")).toHaveText(new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(erster)));
+  await expect(leiste.locator(".ober")).toHaveText(new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" }).format(ersterTag0));
   const ersterTag = await leiste.locator(".prozent").getAttribute("aria-label");
   expect(Number(ersterTag!.replace(" Prozent", "").replace(",", "."))).toBeLessThan(9.8);
   await expect.poll(() => gelbePixel(page, UEBER_DEM_BLATT)).toBeLessThan(heute * 0.9);
@@ -41,7 +46,7 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
     })()`);
   await expect.poll(weidenText).toMatch(/^\d,\d %$/);
   expect(await weidenText()).not.toBe("9,8 %");
-  await schieber.fill(String(tage));
+  await schieber.fill(String(max));
   await expect.poll(weidenText).toBe("9,8 %");
 
   // "Fertig": the sheet and today's yellow are back.
