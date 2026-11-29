@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 29.11.2026: Wege neben der Route fallen weg (Parkplatz Bonnstraße)
+- Michi: „Teile vom Parkplatz abgefahren, obwohl das gar nicht stimmt“ (P+R an der Aachener/Bonnstraße); im Süden (Kronstädter Straße) ein gelber Weg, den er nicht gefahren ist
+- Ursache: Der Punkt-für-Punkt-Abgleich nimmt jeden Weg bis 20 m neben der Spur, der in die gleiche Richtung läuft (Parkplatzgasse 14 m neben dem Radweg, ein Weg, der flach abzweigt). Die Routenerkennung hatte beide richtig ausgelassen
+- Neu (`nebenwegeOhneRoute`, 3 Tests): Ein Weg (keine Straße), den nur der Punkt-für-Punkt-Abgleich fand und der bis 25 m neben einem Stück der Route parallel läuft, fällt wieder weg. Straßen bleiben (auf dem Gehweg gehen zählt die Straße)
+- Mit Michis Wegen: Parkplatzgasse und Weg im Süden weg; Straßen −17 m (versteckte Eckstückchen, die über diese Wege mitgezählt wurden). Bei Gut Clarenhof bleiben Wege gelb (dort am 22.11. eine Stunde unterwegs; Wege zählen nicht). Offen: kurze Abbiegespuren an der Kreuzung Aachener/Bonnstraße sind noch gelb. Abgleich-Version 24
+
 ## 29.11.2026: Straße vor dem Haus
 - Michi: Die Ludwig-Jahn-Straße direkt beim Haus war weiß
 - Ursache: Punkte bis 60 m ums Zuhause zählen nicht (Bewegung im Haus), also begann jeder Weg 60 m entfernt

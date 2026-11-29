@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LonLat } from "./geo";
 import { mProGradLon } from "./nachzeichnen";
 import type { Piece } from "./pieces";
-import { routeAbgleich } from "./routen";
+import { nebenwegeOhneRoute, routeAbgleich } from "./routen";
 import type { Fix } from "./track";
 
 const LAT = 50.94;
@@ -54,5 +54,28 @@ describe("routeAbgleich (Idee B, Michi 29.11.2026)", () => {
     const gang = fixes(Array.from({ length: 30 }, (_, i) => [i * 10, 3]));
     const ids = routeAbgleich(netz, gang);
     expect([...ids].some((i) => i.startsWith("Q") || i.startsWith("R"))).toBe(false);
+  });
+});
+
+describe("nebenwegeOhneRoute (Michi, 29.11.2026: Parkplatz an der Bonnstraße)", () => {
+  const weg = (name: string, von: [number, number], bis: [number, number]) => strasse(name, von, bis).map((p) => ({ ...p, kind: "path" as const }));
+  const radweg = weg("R", [0, 0], [200, 0]);
+  const gasse = weg("P", [0, 14], [200, 14]);
+  const strasseDaneben = strasse("S", [0, 14], [200, 14]);
+  const ids = (l: Piece[]) => new Set(l.map((p) => p.id));
+
+  it("takes out a path running 14 m beside the route that only the point matching found", () => {
+    const raus = nebenwegeOhneRoute([...radweg, ...gasse], ids(gasse), ids(radweg));
+    expect(raus).toEqual(ids(gasse));
+  });
+
+  it("keeps a street beside the route (walking on the sidewalk counts the street)", () => {
+    expect(nebenwegeOhneRoute([...radweg, ...strasseDaneben], ids(strasseDaneben), ids(radweg)).size).toBe(0);
+  });
+
+  it("keeps a path with no route beside it, and one the route covers", () => {
+    const weit = weg("W", [0, 60], [200, 60]);
+    expect(nebenwegeOhneRoute([...radweg, ...weit], ids(weit), ids(radweg)).size).toBe(0);
+    expect(nebenwegeOhneRoute([...radweg, ...gasse], ids(gasse), new Set([...ids(radweg), ...ids(gasse)])).size).toBe(0);
   });
 });

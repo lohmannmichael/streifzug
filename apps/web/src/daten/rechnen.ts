@@ -1,4 +1,4 @@
-import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel } from "./strassen";
@@ -24,7 +24,8 @@ import { stueckeDerKachel } from "./strassen";
 // 21 (29.11.2026): route matching adds what the point-by-point matching missed.
 // 22 (29.11.2026): pieces end at junctions (also where the map data shares no node).
 // 23 (29.11.2026): bridges from home to the first point outside the home zone.
-const ABGLEICH_VERSION = 23;
+// 24 (29.11.2026): paths beside the route that only the point matching found are left out.
+const ABGLEICH_VERSION = 24;
 
 interface Flaeche {
   id: string;
@@ -141,7 +142,12 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // Route matching (idea B, Michi 29.11.2026): the most likely connected route of each walked or
   // cycled run adds what the point-by-point matching missed (Breslauer Straße, Diepenbeekallee).
   const aktivFolgen = aktiveFolgen(fixes, korrekturen);
-  for (const folge of aktivFolgen) for (const id of routeAbgleich(alle, folge)) aktivIds.add(id);
+  const nurPunkte = new Set(aktivIds);
+  const route = new Set<string>();
+  for (const folge of aktivFolgen) for (const id of routeAbgleich(alle, folge)) route.add(id);
+  for (const id of route) aktivIds.add(id);
+  // Paths beside the route that only the point matching found (Michi, 29.11.2026: parking aisle).
+  for (const id of nebenwegeOhneRoute(alle, nurPunkte, route)) aktivIds.delete(id);
   for (const id of nachzeichnen(alle, aktivFolgen, aktivIds)) aktivIds.add(id);
   // Pause bridge (Michi, 28.11.2026): from where the way before ended to where this one begins.
   if (bruecke) for (const id of nachzeichnen(alle, [bruecke], aktivIds, PAUSENBRUECKE_OPTIONEN)) aktivIds.add(id);

@@ -144,3 +144,61 @@ export function routeAbgleich(pieces: readonly Piece[], fixes: readonly Fix[], o
   for (const [id, m] of bedeckt) if (m >= o.anteil * (laengeJe.get(id) ?? Infinity)) out.add(id);
   return out;
 }
+
+/** A path only the point matching found, at most this far beside the route, is taken out. */
+const NEBEN_M = 25;
+const NEBEN_WINKEL_GRAD = 30;
+
+/**
+ * Paths beside the route (Michi, 29.11.2026: "Teile vom Parkplatz abgefahren, obwohl das gar nicht
+ * stimmt"; a side path in the south). The point matching takes any path within 20 m that runs
+ * along the track: a parking aisle 14 m beside the cycleway, a path branching off at a small
+ * angle. The route matching chose the way actually taken. A path that only the point matching
+ * found and that runs beside a piece of the route is taken out again. Streets stay (walking on the
+ * sidewalk counts the street). Returns the ids to take out.
+ */
+export function nebenwegeOhneRoute(pieces: readonly Piece[], nurPunkte: ReadonlySet<string>, route: ReadonlySet<string>): Set<string> {
+  const raus = new Set<string>();
+  const kandidaten = pieces.filter((p) => p.kind === "path" && nurPunkte.has(p.id) && !route.has(p.id));
+  if (kandidaten.length === 0) return raus;
+  const lat0 = kandidaten[0]!.mid[1];
+  const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
+  const xy = (c: LonLat): [number, number] => [c[0] * kx, c[1] * 111_195];
+  const ZELLE = NEBEN_M;
+  const raster = new Map<string, [[number, number], [number, number]][]>();
+  for (const p of pieces) {
+    if (!route.has(p.id)) continue;
+    for (let i = 1; i < p.coords.length; i++) {
+      const a = xy(p.coords[i - 1]!);
+      const b = xy(p.coords[i]!);
+      const k = `${Math.floor((a[0] + b[0]) / 2 / ZELLE)}:${Math.floor((a[1] + b[1]) / 2 / ZELLE)}`;
+      (raster.get(k) ?? raster.set(k, []).get(k)!).push([a, b]);
+    }
+  }
+  const cosMax = Math.cos((NEBEN_WINKEL_GRAD * Math.PI) / 180);
+  for (const p of kandidaten) {
+    const m = xy(p.mid);
+    const a = xy(p.coords[0]!);
+    const b = xy(p.coords[p.coords.length - 1]!);
+    const r = [b[0] - a[0], b[1] - a[1]];
+    const rl = Math.hypot(r[0]!, r[1]!);
+    if (rl < 1) continue;
+    const [cx, cy] = [Math.floor(m[0] / ZELLE), Math.floor(m[1] / ZELLE)];
+    let daneben = false;
+    for (let dx = -1; dx <= 1 && !daneben; dx++)
+      for (let dy = -1; dy <= 1 && !daneben; dy++)
+        for (const [u, v] of raster.get(`${cx + dx}:${cy + dy}`) ?? []) {
+          const s = [v[0] - u[0], v[1] - u[1]];
+          const sl = Math.hypot(s[0]!, s[1]!);
+          if (sl < 0.5 || Math.abs((r[0]! * s[0]! + r[1]! * s[1]!) / (rl * sl)) < cosMax) continue;
+          const t = ((m[0] - u[0]) * s[0]! + (m[1] - u[1]) * s[1]!) / (sl * sl);
+          if (t < 0 || t > 1) continue;
+          if (Math.hypot(m[0] - u[0] - t * s[0]!, m[1] - u[1] - t * s[1]!) <= NEBEN_M) {
+            daneben = true;
+            break;
+          }
+        }
+    if (daneben) raus.add(p.id);
+  }
+  return raus;
+}
