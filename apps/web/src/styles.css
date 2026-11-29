@@ -686,4 +686,10 @@ textarea.adresse { resize: none; word-break: break-all; font-size: 16px; line-he
 }
 .polaroid-zahlen { margin: 4px 0 0; display: flex; justify-content: center; gap: 18px; font-size: var(--t-text); color: var(--text-leise); font-variant-numeric: tabular-nums; }
 .polaroid-zahlen b { color: var(--text); font-family: var(--schrift-zahl); font-weight: 700; }
+/* Dark mode (Michi, 29.11.2026: "schaut nicht gut aus"): the picture stays a photo on light
+   photo paper with dark writing, lying on the darkened plan; only the map in the window is dark. */
+@media (prefers-color-scheme: dark) {
+  .polaroid { --flaeche: #f2f0ea; --text: #151515; --text-leise: #5a5a56; --tinte: #151515; --linie: #d6d4cc; color: var(--text); box-shadow: 0 18px 50px rgb(0 0 0 / 0.6); }
+  .polaroid-schleier { background: rgb(0 0 0 / 0.45); }
+}
 .karten-knoepfe[hidden] { display: none; }

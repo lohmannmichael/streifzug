@@ -2,7 +2,7 @@
  * Replay "Stift von oben" (docs/PLAN.md, section 5.1): the pen runs along the new ways.
  * Everything is planned up front (durations, which ways), so each frame only looks up a time.
  */
-import { distanceM, type LonLat } from "./geo";
+import { distanceM, lineLengthM, pointAlong, type LonLat } from "./geo";
 import { distanceToLineM } from "./ziele";
 
 /** What a part of a way is: new streets (drawn slowly), known ones (glide fast), driven (pen line, very fast). */
@@ -147,27 +147,57 @@ export function standBei(plan: ReplayPlan, wege: readonly ReplayWeg[], t: number
   return { weg: a.weg, m, punkt, richtung, art: a.art, abgehoben: vorStart || fertig || a.art === "bekannt", fertig };
 }
 
+/** A piece off the way (bridge to the door, closed gap) turns yellow where the pen passes closest, up to this far. */
+const FREIGABE_NEBEN_M = 150;
+
 /**
- * When each new street piece turns yellow: the first place on a shown way within `radiusM`
- * of the piece. Pieces no way reaches get Infinity (shown at the end).
+ * When each piece turns yellow during the replay (ms from the start; Infinity: only at the end).
+ * Michi, 29.11.2026: yellow came in gaps and ahead of the pen. Now the pen's line is measured, not
+ * only its points (bike points lie up to 100 m apart): a piece turns yellow when the pen passes
+ * the place nearest the piece's middle, the first time it comes within `radiusM`. A piece never
+ * that close (bridges, closed gaps) turns yellow where the pen passes closest, up to 150 m away.
  */
 export function freigabeZeiten(plan: ReplayPlan, wege: readonly ReplayWeg[], stuecke: readonly { id: string; coords: LonLat[] }[], radiusM = 30): Map<string, number> {
   const out = new Map<string, number>();
+  const erster = wege.find((w) => w.coords.length)?.coords[0];
+  if (!erster) {
+    for (const s of stuecke) out.set(s.id, Infinity);
+    return out;
+  }
+  const kx = 111_320 * Math.cos((erster[1] * Math.PI) / 180);
+  const ky = 111_195;
+  const xy = (c: LonLat): [number, number] => [c[0] * kx, c[1] * ky];
+  const wegXY = wege.map((w) => w.coords.map(xy));
+  const abschnitte = [...plan.abschnitte].sort((a, b) => a.start - b.start);
   for (const s of stuecke) {
-    let best = Infinity;
-    for (const a of plan.abschnitte) {
-      if (a.start >= best) break;
-      const w = wege[a.weg]!;
+    const mitte = xy(s.coords.length > 1 ? pointAlong(s.coords, lineLengthM(s.coords) / 2) : s.coords[0]!);
+    let erstes = Infinity;
+    let naechst = { d: Infinity, t: Infinity };
+    for (const a of abschnitte) {
+      if (a.start >= erstes) break;
+      const w = wegXY[a.weg]!;
       const m = plan.meter[a.weg]!;
-      for (let i = 0; i < w.coords.length; i++) {
-        if (m[i]! < a.von - 1 || m[i]! > a.bis + 1) continue;
-        if (distanceToLineM(w.coords[i]!, s.coords) <= radiusM) {
-          best = Math.min(best, a.start + ((m[i]! - a.von) / Math.max(1, a.bis - a.von)) * a.dauer);
-          break;
-        }
+      // Once within reach, the pen goes on to the place nearest the piece (no yellow ahead of it).
+      let treffer: { d: number; t: number } | null = null;
+      for (let i = 1; i < w.length; i++) {
+        if (m[i]! < a.von || m[i - 1]! > a.bis) continue;
+        const p = w[i - 1]!;
+        const q = w[i]!;
+        const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+        const l2 = dx * dx + dy * dy;
+        const u = l2 > 0 ? Math.max(0, Math.min(1, ((mitte[0] - p[0]) * dx + (mitte[1] - p[1]) * dy) / l2)) : 0;
+        const d = Math.hypot(mitte[0] - p[0] - u * dx, mitte[1] - p[1] - u * dy);
+        const bei = Math.max(a.von, Math.min(a.bis, m[i - 1]! + u * (m[i]! - m[i - 1]!)));
+        const t = a.start + ((bei - a.von) / Math.max(1, a.bis - a.von)) * a.dauer;
+        if (treffer) {
+          if (d < treffer.d) treffer = { d, t };
+          else if (d > treffer.d + 1) break;
+        } else if (d <= radiusM) treffer = { d, t };
+        else if (d < naechst.d) naechst = { d, t };
       }
+      if (treffer) erstes = Math.min(erstes, treffer.t);
     }
-    out.set(s.id, best);
+    out.set(s.id, erstes < Infinity ? erstes : naechst.d <= FREIGABE_NEBEN_M ? naechst.t : Infinity);
   }
   return out;
 }

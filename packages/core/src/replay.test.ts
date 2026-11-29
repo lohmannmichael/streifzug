@@ -66,3 +66,35 @@ describe("freigabeZeiten", () => {
     expect(zeiten.get("fern")).toBe(Infinity);
   });
 });
+
+describe("freigabeZeiten: Gelb kommt mit dem Stift (Michi, 29.11.2026)", () => {
+  // Points 250 m apart (sparse bike points): the pieces between them are far from every point.
+  const duenn: ReplayWeg = { coords: [[6.82, 50.94], [6.8235, 50.94], [6.827, 50.94]], arten: ["neu", "neu"] };
+  const plan = planeRueckblick([duenn]);
+  const a = plan.abschnitte[0]!;
+  const zeitBei = (m: number) => a.start + ((m - a.von) / (a.bis - a.von)) * a.dauer;
+  // About 49 m per 0.0007° of longitude here.
+  const stueck = (id: string, vonLon: number, bisLon: number, nordM = 0): { id: string; coords: LonLat[] } => ({
+    id,
+    coords: [[vonLon, 50.94 + nordM / 111_195], [bisLon, 50.94 + nordM / 111_195]],
+  });
+
+  it("releases a piece between two far apart points when the pen gets there", () => {
+    const z = freigabeZeiten(plan, [duenn], [stueck("mitte", 6.8215, 6.8219)]);
+    // The piece's middle lies about 120 m along the way.
+    expect(z.get("mitte")!).toBeGreaterThan(zeitBei(100));
+    expect(z.get("mitte")!).toBeLessThan(zeitBei(140));
+  });
+
+  it("does not turn a piece yellow before the pen reaches it", () => {
+    const z = freigabeZeiten(plan, [duenn], [stueck("vorn", 6.8238, 6.8242)]);
+    // Its middle is about 280 m along; the point at 250 m is within 30 m, but the pen is not there yet.
+    expect(z.get("vorn")!).toBeGreaterThan(zeitBei(270));
+  });
+
+  it("releases a piece off the way (a bridge to the door) when the pen passes closest", () => {
+    const z = freigabeZeiten(plan, [duenn], [stueck("daneben", 6.8215, 6.8219, 60)]);
+    expect(z.get("daneben")!).toBeGreaterThan(zeitBei(100));
+    expect(z.get("daneben")!).toBeLessThan(zeitBei(140));
+  });
+});

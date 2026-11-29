@@ -6,6 +6,10 @@ import { strassenBreite } from "./stil";
 /** Own map layers: highlighter yellow, red pen, replay trail, live track, own position. */
 
 const TINTE = "#1e2a4a";
+/** Ink for lines drawn on the map: light on the dark plan (Michi, 29.11.2026: replay line was invisible). */
+const TINTE_DUNKEL = "#e6ebf5";
+const dunkel = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+const linienTinte = () => (dunkel() ? TINTE_DUNKEL : TINTE);
 // Pens (Bauplan 4.2), set from the settings; the defaults are yellow highlighter and red pen.
 let MARKER = "#ffe83a";
 let KULI = "#d92b20";
@@ -144,7 +148,7 @@ export function eigenesZeichnen(karte: MapLibreMap) {
   karte.addSource("rb", { type: "geojson", data: LEER });
   karte.addSource("rb-kopf", { type: "geojson", data: LEER });
   karte.addLayer({ id: "rb", type: "line", source: "rb", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": rbFarbe(), "line-width": ["interpolate", ["linear"], ["zoom"], 10, ["case", ["==", ["get", "zeitraum"], true], 2, ["==", ["get", "gefahren"], true], 2.4, 2], 15, ["case", ["==", ["get", "zeitraum"], true], 4, ["==", ["get", "gefahren"], true], 2.4, 2]], "line-opacity": 0.9 } });
-  karte.addLayer({ id: "rb-kopf", type: "circle", source: "rb-kopf", paint: { "circle-radius": 5, "circle-color": TINTE, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+  karte.addLayer({ id: "rb-kopf", type: "circle", source: "rb-kopf", paint: { "circle-radius": 5, "circle-color": linienTinte(), "circle-stroke-color": dunkel() ? "#151515" : "#ffffff", "circle-stroke-width": 2 } });
   // Complete streets: the name along the street on a highlighter stroke (Bauplan 3, F4).
   karte.addSource("komplett", { type: "geojson", data: LEER });
   karte.addLayer({
@@ -168,7 +172,7 @@ export function eigenesZeichnen(karte: MapLibreMap) {
   karte.addSource("spur", { type: "geojson", data: LEER });
   karte.addSource("ich", { type: "geojson", data: LEER });
   // The live track is a thin ink line; what it unlocks turns yellow underneath.
-  karte.addLayer({ id: "spur-kern", type: "line", source: "spur", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": TINTE, "line-width": 2, "line-dasharray": [2, 1.5] } });
+  karte.addLayer({ id: "spur-kern", type: "line", source: "spur", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": linienTinte(), "line-width": 2, "line-dasharray": [2, 1.5] } });
   karte.addLayer({ id: "ich-hof", type: "circle", source: "ich", paint: { "circle-radius": 14, "circle-color": "#2b6ef2", "circle-opacity": 0.18 } });
   karte.addLayer({ id: "ich", type: "circle", source: "ich", paint: { "circle-radius": 7, "circle-color": "#2b6ef2", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
 }
@@ -196,7 +200,7 @@ export function ueberblickSetzen(karte: MapLibreMap, linien: { gelb: LonLat[][];
 
 /** Replay line: ink, red pen for car rides. */
 function rbFarbe() {
-  return ["case", ["==", ["get", "zeitraum"], true], MARKER, ["==", ["get", "gefahren"], true], KULI, TINTE] as never;
+  return ["case", ["==", ["get", "zeitraum"], true], MARKER, ["==", ["get", "gefahren"], true], KULI, linienTinte()] as never;
 }
 
 /** Highlighter stroke up to share p (0–1) of each line. */

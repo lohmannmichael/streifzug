@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 29.11.2026: Polaroid im Dunkelmodus, Gelb kommt mit dem Stift
+- Michi: Im Dunkelmodus sieht das Polaroid nicht gut aus; beim Abspielen kommt Gelb erst im Nachhinein, Fehler vor dem Strich
+- Dunkel: Das Polaroid bleibt helles Fotopapier (#f2f0ea) mit dunkler Schrift auf der stärker abgedunkelten Karte; nur die Karte im Fenster ist dunkel. Tintenlinie und Stiftspitze des Rückblicks (und die Live-Spur) sind im Dunkeln hell (#e6ebf5), vorher dunkelblau auf Schwarz
+- Gelb: Bisher wurde ein Stück gelb, sobald ein Punkt des Wegs bis 30 m herankam. Beim Rad liegen Punkte bis 100 m auseinander: Stücke dazwischen und solche aus Brücken und Lückenschlüssen kamen erst am Ende, andere 30 m vor dem Stift. Neu (`freigabeZeiten`, 3 Tests): gemessen an der ganzen Linie des Stifts; ein Stück wird gelb, wenn der Stift an der Stelle ist, die seiner Mitte am nächsten liegt. Stücke abseits (bis 150 m) werden gelb, wo der Stift am nächsten vorbeikommt
+
 ## 29.11.2026: Wege neben der Route fallen weg (Parkplatz Bonnstraße)
 - Michi: „Teile vom Parkplatz abgefahren, obwohl das gar nicht stimmt“ (P+R an der Aachener/Bonnstraße); im Süden (Kronstädter Straße) ein gelber Weg, den er nicht gefahren ist
 - Ursache: Der Punkt-für-Punkt-Abgleich nimmt jeden Weg bis 20 m neben der Spur, der in die gleiche Richtung läuft (Parkplatzgasse 14 m neben dem Radweg, ein Weg, der flach abzweigt). Die Routenerkennung hatte beide richtig ausgelassen
