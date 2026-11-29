@@ -53,6 +53,18 @@ describe("cleanFixes", () => {
   const koeln = (t: number, i: number): Fix => ({ t: t * 1000, lon: 6.83 + i * 0.0001, lat: 50.94, acc: 5 });
   const lissabon = (t: number, i: number): Fix => ({ t: t * 1000, lon: -9.14 + i * 0.0001, lat: 38.71, acc: 5 });
 
+  it("drops a single point that jumps away and straight back (Michi, 28.11.2026: a walk looked like a car ride)", () => {
+    // Walking east about 1 m/s; at 30 s one point 200 m away (18 m/s), then back on the way.
+    const fixes = [0, 10, 20, 30, 40, 50].map((t, i) => koeln(t, i * 0.15));
+    fixes[3] = { ...fixes[3]!, lat: 50.94 + 200 / 111_195 };
+    expect(cleanFixes(fixes).map((f) => f.t / 1000)).toEqual([0, 10, 20, 40, 50]);
+  });
+
+  it("keeps a real fast stretch (no jump back)", () => {
+    const fixes = [0, 10, 20, 30, 40].map((t, i) => koeln(t, i * 20));
+    expect(cleanFixes(fixes)).toHaveLength(5);
+  });
+
   it("drops a single point that would need more than plane speed (GPS outlier)", () => {
     const fixes = [koeln(0, 0), koeln(5, 1), { ...koeln(10, 2), lat: 51.5 }, koeln(15, 3)];
     expect(cleanFixes(fixes).map((f) => f.t / 1000)).toEqual([0, 5, 15]);

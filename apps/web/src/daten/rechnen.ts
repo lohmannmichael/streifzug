@@ -1,4 +1,4 @@
-import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, stummelEntfernen, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel } from "./strassen";
@@ -16,7 +16,8 @@ import { stueckeDerKachel } from "./strassen";
 // 13 (25.11.2026): short stubs with a free end you never came near are taken out.
 // 14 (26.11.2026): a stub never goes on straight into a seen piece (corner pieces stay).
 // 15 (26.11.2026): crossings (short footways across a street) are left out.
-const ABGLEICH_VERSION = 15;
+// 16 (29.11.2026): single GPS spikes dropped; pause bridges between two ways.
+const ABGLEICH_VERSION = 16;
 
 interface Flaeche {
   id: string;
@@ -96,11 +97,13 @@ export const kartenStandJetzt = () => kartenStand;
 
 export const gueltigFuer = (n: number, hash: string) => (hash ? `${ABGLEICH_VERSION}:${kartenStand}:${n}:${hash}` : `${ABGLEICH_VERSION}:${kartenStand}:${n}`);
 
-export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: readonly Korrektur[] = []): Promise<{ aktiv: Piece[]; gefahren: Piece[] }> {
+export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: readonly Korrektur[] = [], davor?: Fix): Promise<{ aktiv: Piece[]; gefahren: Piece[] }> {
   const alle: Piece[] = [];
   const aktivIds = new Set<string>();
   const gefahrenIds = new Set<string>();
-  for (const k of kachelnFuer([fixes])) {
+  // The last point of the way before (pause bridge): its tile is loaded too.
+  const bruecke = davor ? pausenBruecke(davor, fixes) : null;
+  for (const k of kachelnFuer([fixes, ...(bruecke ? [bruecke] : [])])) {
     const teile = await stueckeDerKachel({ z: TILE_ZOOM, ...k });
     const r = seenByLegs(teile, fixes, locker ? { maxGapM: 60 } : {}, korrekturen);
     for (const p of teile) {
@@ -114,6 +117,8 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   const zuFuss = splitLegs(fixes, korrekturen).filter((l) => l.art === "aktiv").flatMap((l) => l.fixes);
   // Gaps between points traced along the streets, where the way is clear (Michi, 22.11.2026).
   for (const id of nachzeichnen(alle, aktiveFolgen(fixes, korrekturen), aktivIds)) aktivIds.add(id);
+  // Pause bridge (Michi, 28.11.2026): from where the way before ended to where this one begins.
+  if (bruecke) for (const id of nachzeichnen(alle, [bruecke], aktivIds, PAUSENBRUECKE_OPTIONEN)) aktivIds.add(id);
   // Car rides too, only for the pen line (never counted): at car speed points are 150–300 m
   // apart, so gaps are traced up to 400 m along the shortest way; two carriageways side by side
   // are no reason to leave the gap open here, as nothing is counted (Michi, 24.11.2026).

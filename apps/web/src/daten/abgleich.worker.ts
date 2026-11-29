@@ -284,6 +284,18 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
   ];
   let merken: { id: string; ids: string[]; gefahren: string[]; gueltig: string }[] = [];
   const uebersprungen: string[] = [];
+  // Pause bridges: the way that ended last before each one began (all sources, own and imported).
+  const zeiten = [
+    ...eigene.map((e) => ({ id: e.id, von: e.t, bis: e.fixes?.at(-1)?.t ?? e.t, eigen: e })),
+    ...zaehlende.map((k) => ({ id: k.id, von: k.startedAt, bis: k.endedAt ?? k.startedAt, eigen: null })),
+  ];
+  const davorVon = async (id: string, von: number): Promise<Fix | undefined> => {
+    let best: (typeof zeiten)[number] | null = null;
+    for (const z of zeiten) if (z.id !== id && z.bis < von && von - z.bis <= 3 * 3600_000 && (!best || z.bis > best.bis)) best = z;
+    if (!best) return undefined;
+    if (best.eigen) return best.eigen.fixes?.at(-1);
+    return (alle.get(best.id)?.fixes ?? (await einenLaden(best.id))?.fixes ?? undefined)?.at(-1);
+  };
   for (let i = 0; i < offen.length; i++) {
     const s = offen[i]!;
     // A newer request (e.g. the next live fixes) takes over; what is done so far is kept.
@@ -292,7 +304,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     // One broken outing must not stop all the others: it is skipped (and tried again next time).
     let r: Awaited<ReturnType<typeof abgleichen>>;
     try {
-      r = await abgleichen(s.fixes, s.locker, korrekturenJetzt[s.id] ?? []);
+      r = await abgleichen(s.fixes, s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0));
     } catch (e) {
       console.warn("Weg übersprungen", s.id, e);
       uebersprungen.push(s.id);

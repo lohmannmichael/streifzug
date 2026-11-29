@@ -199,3 +199,33 @@ function geteilterAnteil(erster: Kante[], zweiter: Kante[]): number {
 
 /** Meters per degree of longitude at a latitude (for tests and callers that build points). */
 export const mProGradLon = (lat: number) => M_LAT * Math.cos((lat * Math.PI) / 180);
+
+/** A pause bridge spans at most this long a pause and this far a gap. */
+const BRUECKE_MAX_MS = 3 * 3600_000;
+const BRUECKE_MAX_M = 500;
+const BRUECKE_MIN_M = 30;
+
+/** Tracing a pause bridge: further than a normal gap; where you stood (a garden, a playground) may lie up to 70 m from the street; still only when the way is clear. */
+export const PAUSENBRUECKE_OPTIONEN: Partial<NachzeichnenOptionen> = { maxM: 650, umwegFaktor: 1.4, zuschlagM: 40, fangM: 70, alleNahen: true };
+
+/**
+ * Pause bridge (Michi, 28.11.2026: "Danziger Straße"; "wo ich hingehe, muss ich auch wieder
+ * wegkommen"). Overland pauses while you stand still (a visit, a playground) and wakes up only
+ * about 100 m later, so the first stretch after the pause is missing. If the next way starts within
+ * 3 hours and at most 500 m from where the last one ended, and starts on foot or by bike, the two
+ * points are returned to be traced along the streets (only when that way is clear).
+ */
+export function pausenBruecke(davor: Fix, fixes: readonly Fix[]): Fix[] | null {
+  const erster = fixes[0];
+  if (!erster || erster.t <= davor.t || erster.t - davor.t > BRUECKE_MAX_MS) return null;
+  const d = distanceM([davor.lon, davor.lat], [erster.lon, erster.lat]);
+  if (d < BRUECKE_MIN_M || d > BRUECKE_MAX_M) return null;
+  // The next way starts on foot or by bike: its first minute stays under 25 km/h.
+  const minute = fixes.filter((f) => f.t - erster.t <= 60_000);
+  const letzter = minute.at(-1)!;
+  const dauer = (letzter.t - erster.t) / 1000;
+  let weg = 0;
+  for (let i = 1; i < minute.length; i++) weg += distanceM([minute[i - 1]!.lon, minute[i - 1]!.lat], [minute[i]!.lon, minute[i]!.lat]);
+  if (dauer > 0 && weg / dauer > 25 / 3.6) return null;
+  return [davor, erster];
+}

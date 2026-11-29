@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LonLat } from "./geo";
-import { mProGradLon, nachzeichnen } from "./nachzeichnen";
+import { mProGradLon, nachzeichnen, PAUSENBRUECKE_OPTIONEN, pausenBruecke } from "./nachzeichnen";
 import type { Piece } from "./pieces";
 import type { Fix } from "./track";
 
@@ -58,5 +58,30 @@ describe("nachzeichnen mit allen nahen Knoten (Fahrten, Michi 24.11.2026)", () =
 
   it("with alleNahen tries every node nearby and takes the shortest way", () => {
     expect([...nachzeichnen(stuecke, gap, new Set(), { maxM: 400, alleNahen: true })].sort()).toEqual(["sued", "west"]);
+  });
+});
+
+describe("pausenBruecke (Michi, 28.11.2026: Danziger Straße)", () => {
+  // Overland pauses while you stand still and wakes up only about 100 m later: the last point
+  // before the pause and the first one after it are joined along the streets.
+  const zuFuss = (x0: number, s0: number) => [0, 1, 2, 3, 4, 5].map((i) => fix(x0 + i * 12, 0, s0 + i * 10));
+
+  it("joins the end of the last way with the start of the next one, walking on", () => {
+    const b = pausenBruecke(fix(0, 0, 0), zuFuss(300, 35 * 60));
+    expect(b).not.toBeNull();
+    expect(b!.length).toBe(2);
+  });
+
+  it("not over a long time (next morning), a long distance or when the next way starts by car", () => {
+    expect(pausenBruecke(fix(0, 0, 0), zuFuss(300, 5 * 3600))).toBeNull();
+    expect(pausenBruecke(fix(0, 0, 0), zuFuss(900, 35 * 60))).toBeNull();
+    const auto = [0, 1, 2, 3, 4, 5].map((i) => fix(300 + i * 150, 0, 35 * 60 + i * 10));
+    expect(pausenBruecke(fix(0, 0, 0), auto)).toBeNull();
+  });
+
+  it("then the gap is traced along the street when the way is clear", () => {
+    const stuecke = [strasse("a", [0, 0], [100, 0]), strasse("b", [100, 0], [200, 0]), strasse("c", [200, 0], [300, 0])];
+    const b = pausenBruecke(fix(0, 0, 0), zuFuss(300, 35 * 60))!;
+    expect([...nachzeichnen(stuecke, [b], new Set(), PAUSENBRUECKE_OPTIONEN)].sort()).toEqual(["a", "b", "c"]);
   });
 });

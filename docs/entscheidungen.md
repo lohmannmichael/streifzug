@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 29.11.2026: GPS-Zacken raus, Pausen-Brücke (Danziger Straße)
+- Michi: Ein kurzes Stück zu Fuß war blau (Raabestraße/Schützenweg, 28.11.); die Danziger Straße fehlte („wo ich hingehe, muss ich auch wieder wegkommen“). Mit Michis Punkten der letzten 6 Tage geprüft (nur lesend)
+- Blau: Am 28.11. um 16:14:02 kam ein einzelner Punkt 200 m weit weg und sofort zurück (unter 50 m/s, daher nicht gefiltert); das sah wie 18 m/s aus und machte 847 m zu einer Fahrt. Neu in `cleanFixes`: Ein Punkt, der über 60 m von beiden Nachbarn liegt, während diese nah beieinander liegen, fällt weg (2 Tests). Die Strecke ist jetzt zu Fuß, die Kilometer stimmen besser
+- Danziger Straße: Overland pausierte während eines Besuchs (15:22–15:57) und wachte erst gut 250 m später wieder auf. Neu: Pausen-Brücke (`pausenBruecke`, 3 Tests). Beginnt ein Weg höchstens 3 Stunden nach dem vorigen und höchstens 500 m entfernt, und beginnt er zu Fuß oder mit dem Rad, wird vom letzten Punkt davor über die Straßen nachgezeichnet, nur wenn der Weg eindeutig ist (bis 650 m, Umweg höchstens 1,4-fach). Der Punkt, an dem man stand, darf bis 70 m von der Straße liegen (Garten, Spielplatz, Innenhof)
+- Mit Michis Daten: 28.11. +200 m Danziger Straße; 21.11. +274 m Braugasse/Am Heidstamm (Michi prüft). Sonst nichts. Testwege: Weiden 9,8 → 10 % (Brücke über Feldweg und Stichstraße zwischen zwei Testwegen)
+- Abgleich-Version 16
+
 ## 27.11.2026: Monatsrückblick ohne Schraffur, näher dran, Zahl in einer Zeile
 - Michi: Beim Monatsrückblick keine Schraffur, näher heranzoomen (man sah nichts), die gelb markierte Kilometerzahl stimmte nicht
 - Schraffur und Feinschraffur der Viertel sind ausgeblendet, solange ein Zeitraum läuft und seine Zahlen stehen; nach „Fertig“ wieder da

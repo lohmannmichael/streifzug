@@ -60,7 +60,27 @@ export function cleanFixes(fixes: Fix[]): Fix[] {
     if (prev && zuSchnell(prev, f) && !neuerStart) return;
     out.push(f);
   });
-  return out;
+  return ohneZacken(out);
+}
+
+/** A single point further than this from both neighbours, which lie close together, is a spike. */
+const ZACKE_M = 60;
+
+/**
+ * Spikes (Michi, 28.11.2026): now and then one point lies 100–300 m away and the next is back on
+ * the way. Under 50 m/s it passed, but as a speed it looked like a car ride. Such a point is
+ * dropped when its neighbours lie close together (less than half the way out and back).
+ */
+function ohneZacken(fixes: Fix[]): Fix[] {
+  const p = (f: Fix): [number, number] => [f.lon, f.lat];
+  return fixes.filter((f, i) => {
+    const a = fixes[i - 1];
+    const b = fixes[i + 1];
+    if (!a || !b || b.t - a.t > 120_000) return true;
+    const hin = distanceM(p(a), p(f));
+    const zurueck = distanceM(p(f), p(b));
+    return !(hin > ZACKE_M && zurueck > ZACKE_M && distanceM(p(a), p(b)) < 0.5 * Math.min(hin, zurueck));
+  });
 }
 
 /** From this pause on, a far jump can be a new start (same as the pause that splits outings). */
