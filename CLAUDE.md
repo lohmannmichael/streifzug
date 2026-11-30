@@ -37,6 +37,7 @@ Eine App, die aufzeichnet, wo Michi zu Fuß und mit dem Rad war, Straßen freisc
 
 - `npm install` einmal, dann `npm run dev` (Web-App lokal), `npm test` (Tests), `npm run check` (Typen, Tests, Build und Oberflächentests wie in der GitHub-Prüfung)
 - `npm run e2e`: Oberflächentests (Playwright, `apps/web/e2e/`, braucht vorher `npm run build`). Server und Kartendienst werden im Test ersetzt, kein echtes Konto. Fehlen aufgenommene Kartenkacheln (neue Testwege): `AUFNEHMEN=1 npm run e2e`; Testwege neu erzeugen: `npx tsx apps/web/e2e/werkzeuge/wege-erzeugen.ts`
+- Michis gemeldete Stellen prüfen: `cd apps/web && NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 npx tsx src/werkzeuge/faelle.ts <punkte.json>`; Plan als GeoJSON: `src/werkzeuge/plan.ts <punkte.json> <ziel.geojson>`. Punkte-Datei (nur in den Scratchpad, nie ins Repo) über die Verwaltungs-API: `select extract(epoch from t)*1000 as t, lon, lat, acc, motion, speed from received_points where user_id = (select user_id from received_points group by 1 order by count(*) desc limit 1) order by t`
 - `npm run region -- "<Ortsname>"`: neuen Ort finden und aufnehmen; `npm run region -- <id>`: bestehende Region neu berechnen. Ablauf, Prüfung und Grenzen: Skill `region-hinzufuegen`
 
 ## Regeln
@@ -45,6 +46,7 @@ Eine App, die aufzeichnet, wo Michi zu Fuß und mit dem Rad war, Straßen freisc
 
 - Immer nur den aktuellen Schritt aus `docs/PLAN-3.md` bauen, in kleinen, prüfbaren Schritten (Skill `incremental-implementation`). Nichts Neues vor Etappe F; Ideen in `docs/IDEEN.md`. Aufzeichnung über Overland, kein Apple-Entwicklerkonto, keine native App
 - Logik in `packages/core` immer mit Tests (Skill `test-driven-development`)
+- Michis Meldungen (Screenshot „hier war ich nicht“, „das fehlt“, „das springt“): erst mit seinen echten Punkten nachstellen (nur lesend), dann als Fall in `apps/web/src/werkzeuge/faelle.ts` aufnehmen (muss mit dem alten Stand scheitern), dann beheben. Vor jedem Push, der Abgleich, Zeichnen oder Rückblick ändert, laufen alle Fälle; alle müssen bestehen, sonst nicht veröffentlichen
 - Jede Änderung kurz und verständlich erklären; Michi ist kein Entwickler und pflegt die App mit Claude
 - Keine Geheimnisse ins Repo (Schlüssel, Tokens, Passwörter); `.env*` in `.gitignore`
 - Abgleich Weg → Straße läuft auf dem Gerät; Rohdaten komprimiert als Datei, nicht als Tabellenzeilen

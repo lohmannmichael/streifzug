@@ -97,3 +97,20 @@ describe("nachzeichnen: größere Lücken mit Zeitcheck (Michi, 29.11.2026)", ()
     expect(nachzeichnen(gerade, [[fix(0, 0, 0), fix(280, 0, 20)]], new Set()).size).toBe(0);
   });
 });
+
+describe("nachzeichnen: Autofahrt auf der Autobahn (Michi, 30.11.2026: Goldammerweg)", () => {
+  // A motorway (drive) north–south at x = 0, a residential street beside it at x = 15.
+  const autobahn = [0, 100, 200, 300].map((y) => ({ ...strasse(`a${y}`, [0, y], [0, y + 100]), kind: "drive" as const }));
+  const daneben = [0, 100, 200, 300].map((y) => strasse(`d${y}`, [15, y], [15, y + 100]));
+  const fahrt = [fix(0, 0, 0), fix(0, 400, 16)];
+
+  it("traces a car gap along the motorway, not the street beside it", () => {
+    const r = nachzeichnen([...autobahn, ...daneben], [fahrt], new Set(), { maxM: 450, alleNahen: true, eindeutigFaktor: 0.99, fangM: 25, maxTempoMs: 200 / 3.6, mitAutobahn: true });
+    expect([...r].some((id) => id.startsWith("d"))).toBe(false);
+  });
+
+  it("walking never uses the motorway", () => {
+    const r = nachzeichnen([...autobahn, ...daneben], [[fix(0, 0, 0), fix(0, 400, 300)]], new Set(), { maxM: 450 });
+    expect([...r].some((id) => id.startsWith("a"))).toBe(false);
+  });
+});

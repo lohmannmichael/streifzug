@@ -1,5 +1,12 @@
 # Entscheidungen
 
+## 30.11.2026: Goldammerweg nicht mehr blau; jede Meldung wird ein Prüffall
+- Michi: „Hier war ich nicht“ (Goldammerweg blau). „Alles, was ich hier reinschicke, soll so gebaut werden, dass es nicht mehr vorkommt“
+- Ursache: Am 30.11. um 12:37 fuhr er die Auffahrt zur A1 hoch, 20–30 m neben dem Goldammerweg; der Punkt-Abgleich nimmt bei Autofahrten alles bis 20 m mit. Neu (`nebenAutobahn`, 2 Tests): Bei einer Autofahrt fällt eine Straße weg, die bis 50 m neben einer befahrenen Autobahn oder Auffahrt parallel läuft (nur Kuli-Linie, Zählen unverändert). Außerdem darf das Nachzeichnen von Lücken in Autofahrten die Autobahn benutzen (`mitAutobahn`, 2 Tests). Mit Michis Daten: Goldammerweg weg, dazu 6 Kuli-Stücke neben Autobahnen (Aachener, Venloer, Kurze Straße); gezählte Meter gleich. Abgleich-Version 26
+- Verworfen: Wohnstraßen für Autofahrten „teurer“ machen und Fußwege ausschließen; half hier nicht und verlor Kuli-Linien in der Stadt
+- Der gelbe Haken nördlich der Ludwig-Jahn-Straße ist echt: dort an fast jedem Tag 5–15 Minuten (Michi gefragt)
+- Neu: Prüffälle `apps/web/src/werkzeuge/faelle.ts` (Rechnung wie die App: `planRechnen.ts`). Jede bisher gemeldete Stelle (15) mit Erwartung; laufen gegen Michis Punkte (nur lesend, nie im Repo). Gegenprobe: mit dem Stand vor dem Fix scheitert genau der Goldammerweg. Regel in CLAUDE.md: jede Meldung erst als Fall, vor jedem Push alle Fälle
+
 ## 30.11.2026: Schnelle Fahrten bleiben erhalten; Polaroid dunkel in Graphit
 - Michi: „Auf der Autobahn mal 150 oder so, dann sind die Punkte ganz weit auseinander“ – berücksichtigt?
 - Bis 160 km/h war es schon in Ordnung. Darüber trennte die neue Sprung-Regel den Weg, über 180 km/h warf eine ältere Regel die Punkte ganz weg (wie GPS-Ausreißer). Neu (`schnellBestaetigt`, 2 Tests): Ein Punkt über 50 m/s bleibt bis etwa 300 km/h (Autobahn, ICE), wenn der nächste Punkt das Tempo bestätigt und in dieselbe Richtung weitergeht (der letzte Punkt: wenn es davor schon schnell war). Ein alter Standort springt weg und zurück und fällt weiter heraus. Gilt beim Bereinigen und bei der Erkennung Auto/zu Fuß; ein Sprung trennt den Weg erst über 300 km/h. Mit Michis Daten: 4 genaue Punkte mehr, Straßen-Meter gleich

@@ -1,4 +1,4 @@
-import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel } from "./strassen";
@@ -26,7 +26,8 @@ import { stueckeDerKachel } from "./strassen";
 // 23 (29.11.2026): bridges from home to the first point outside the home zone.
 // 24 (29.11.2026): paths beside the route that only the point matching found are left out.
 // 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
-const ABGLEICH_VERSION = 25;
+// 26 (30.11.2026): car gaps traced along motorways too; streets beside a driven motorway left out.
+const ABGLEICH_VERSION = 26;
 
 interface Flaeche {
   id: string;
@@ -157,7 +158,9 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // Car rides too, only for the pen line (never counted): at car speed points are 150–300 m
   // apart, so gaps are traced up to 400 m along the shortest way; two carriageways side by side
   // are no reason to leave the gap open here, as nothing is counted (Michi, 24.11.2026).
-  for (const id of nachzeichnen(alle, folgenDerArt(fixes, korrekturen, "gefahren"), gefahrenIds, { maxM: 400, eindeutigFaktor: 0.99, fangM: 25, alleNahen: true, maxTempoMs: 200 / 3.6 })) if (!aktivIds.has(id)) gefahrenIds.add(id);
+  for (const id of nachzeichnen(alle, folgenDerArt(fixes, korrekturen, "gefahren"), gefahrenIds, { maxM: 400, eindeutigFaktor: 0.99, fangM: 25, alleNahen: true, maxTempoMs: 200 / 3.6, mitAutobahn: true })) if (!aktivIds.has(id)) gefahrenIds.add(id);
+  // Streets beside a driven motorway or ramp are not part of the car ride (Michi, 30.11.2026: Goldammerweg).
+  for (const id of nebenAutobahn(alle, gefahrenIds)) gefahrenIds.delete(id);
   for (const id of eckenSchliessen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   for (const id of lueckenSchliessen(alle, aktivIds)) aktivIds.add(id);
   // Two carriageways: one walked counts the other too (Michi, 22.11.2026).

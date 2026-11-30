@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LonLat } from "./geo";
 import { mProGradLon } from "./nachzeichnen";
 import type { Piece } from "./pieces";
-import { nebenwegeOhneRoute, routeAbgleich } from "./routen";
+import { nebenAutobahn, nebenwegeOhneRoute, routeAbgleich } from "./routen";
 import type { Fix } from "./track";
 
 const LAT = 50.94;
@@ -77,5 +77,21 @@ describe("nebenwegeOhneRoute (Michi, 29.11.2026: Parkplatz an der Bonnstraße)",
     const weit = weg("W", [0, 60], [200, 60]);
     expect(nebenwegeOhneRoute([...radweg, ...weit], ids(weit), ids(radweg)).size).toBe(0);
     expect(nebenwegeOhneRoute([...radweg, ...gasse], ids(gasse), new Set([...ids(radweg), ...ids(gasse)])).size).toBe(0);
+  });
+});
+
+describe("nebenAutobahn (Michi, 30.11.2026: Goldammerweg neben der Auffahrt zur A1)", () => {
+  const auffahrt = strasse("A", [0, 0], [0, 200]).map((p) => ({ ...p, kind: "drive" as const }));
+  const wohn = strasse("G", [25, 0], [25, 200]);
+  const quer = strasse("Q", [0, 0], [200, 0]);
+  const ids = (l: Piece[]) => new Set(l.map((p) => p.id));
+
+  it("a car ride takes out a street 25 m beside the motorway or ramp it drove on", () => {
+    expect(nebenAutobahn([...auffahrt, ...wohn], ids([...auffahrt, ...wohn]))).toEqual(ids(wohn));
+  });
+
+  it("keeps a crossing street, and streets when no motorway was driven", () => {
+    expect(nebenAutobahn([...auffahrt, ...quer], ids([...auffahrt, ...quer])).size).toBe(0);
+    expect(nebenAutobahn([...auffahrt, ...wohn], ids(wohn)).size).toBe(0);
   });
 });

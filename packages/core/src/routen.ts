@@ -158,16 +158,33 @@ const NEBEN_WINKEL_GRAD = 30;
  * sidewalk counts the street). Returns the ids to take out.
  */
 export function nebenwegeOhneRoute(pieces: readonly Piece[], nurPunkte: ReadonlySet<string>, route: ReadonlySet<string>): Set<string> {
+  return nebenher(pieces.filter((p) => p.kind === "path" && nurPunkte.has(p.id) && !route.has(p.id)), pieces.filter((p) => route.has(p.id)), NEBEN_M);
+}
+
+/** A street this far beside a driven motorway or ramp is not part of the car ride. */
+const NEBEN_AUTOBAHN_M = 50;
+
+/**
+ * Car rides (Michi, 30.11.2026: Goldammerweg turned blue, he drove up the A1 ramp beside it): the
+ * point matching takes any street within 20 m of the track. A street (or path) running beside a
+ * motorway or ramp of the same ride is taken out again. Returns the ids to take out.
+ */
+export function nebenAutobahn(pieces: readonly Piece[], gefahren: ReadonlySet<string>): Set<string> {
+  const autobahn = pieces.filter((p) => p.kind === "drive" && gefahren.has(p.id));
+  if (autobahn.length === 0) return new Set();
+  return nebenher(pieces.filter((p) => p.kind !== "drive" && gefahren.has(p.id)), autobahn, NEBEN_AUTOBAHN_M);
+}
+
+/** Ids of `kandidaten` whose middle lies at most `maxM` beside a roughly parallel piece of `bezug`. */
+function nebenher(kandidaten: readonly Piece[], bezug: readonly Piece[], maxM: number): Set<string> {
   const raus = new Set<string>();
-  const kandidaten = pieces.filter((p) => p.kind === "path" && nurPunkte.has(p.id) && !route.has(p.id));
   if (kandidaten.length === 0) return raus;
   const lat0 = kandidaten[0]!.mid[1];
   const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
   const xy = (c: LonLat): [number, number] => [c[0] * kx, c[1] * 111_195];
-  const ZELLE = NEBEN_M;
+  const ZELLE = maxM;
   const raster = new Map<string, [[number, number], [number, number]][]>();
-  for (const p of pieces) {
-    if (!route.has(p.id)) continue;
+  for (const p of bezug) {
     for (let i = 1; i < p.coords.length; i++) {
       const a = xy(p.coords[i - 1]!);
       const b = xy(p.coords[i]!);
@@ -193,7 +210,7 @@ export function nebenwegeOhneRoute(pieces: readonly Piece[], nurPunkte: Readonly
           if (sl < 0.5 || Math.abs((r[0]! * s[0]! + r[1]! * s[1]!) / (rl * sl)) < cosMax) continue;
           const t = ((m[0] - u[0]) * s[0]! + (m[1] - u[1]) * s[1]!) / (sl * sl);
           if (t < 0 || t > 1) continue;
-          if (Math.hypot(m[0] - u[0] - t * s[0]!, m[1] - u[1] - t * s[1]!) <= NEBEN_M) {
+          if (Math.hypot(m[0] - u[0] - t * s[0]!, m[1] - u[1] - t * s[1]!) <= maxM) {
             daneben = true;
             break;
           }

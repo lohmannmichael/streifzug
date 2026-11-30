@@ -32,6 +32,11 @@ export interface NachzeichnenOptionen {
    * points at this speed at most (m/s); a way you could not have made in that time is not traced.
    */
   maxTempoMs?: number;
+  /**
+   * Car rides (Michi, 30.11.2026: Goldammerweg turned blue beside the A1): motorways and their
+   * ramps belong to the network, else a gap on the motorway is traced along a street beside it.
+   */
+  mitAutobahn?: boolean;
 }
 
 export const NACHZEICHNEN_STANDARD: NachzeichnenOptionen = {
@@ -53,10 +58,11 @@ export interface Kante {
   stueck: string;
 }
 
+
 const M_LAT = 111_195;
 
 /** Street network from pieces: nodes are the vertices (rounded to about 1 m), edges their segments. */
-export function netz(pieces: readonly Piece[]) {
+export function netz(pieces: readonly Piece[], mitAutobahn = false) {
   const id = new Map<string, number>();
   const lage: LonLat[] = [];
   const kanten: Kante[][] = [];
@@ -72,7 +78,7 @@ export function netz(pieces: readonly Piece[]) {
     return i;
   };
   for (const p of pieces) {
-    if (p.kind === "drive") continue;
+    if (p.kind === "drive" && !mitAutobahn) continue;
     for (let i = 1; i < p.coords.length; i++) {
       const a = knoten(p.coords[i - 1]!);
       const b = knoten(p.coords[i]!);
@@ -148,7 +154,7 @@ function weg(kanten: Kante[][], a: number, b: number, grenze: number, strafe?: S
  */
 export function nachzeichnen(pieces: readonly Piece[], folgen: readonly Fix[][], schon: ReadonlySet<string>, optionen: Partial<NachzeichnenOptionen> = {}): Set<string> {
   const o = { ...NACHZEICHNEN_STANDARD, ...optionen };
-  const netzDaten = netz(pieces);
+  const netzDaten = netz(pieces, o.mitAutobahn);
   const { kanten, naechster, nahe } = netzDaten;
   const lage = (i: number) => netzDaten.lage[i]!;
   const laengeJe = new Map(pieces.map((p) => [p.id, p.lengthM]));
