@@ -149,6 +149,19 @@ export function App() {
     if (!daten || !fortschritt) return;
     orteLaden(daten.liste.filter((r) => zaehlendeMeter(fortschritt.proGebiet.get(r.wurzel) ?? { strasse_m: 0, weg_m: 0 }, false) >= 1).map((r) => r.id));
   }, [daten?.liste, fortschritt]);
+  // Home marked on the plan (Michi, 30.11.2026): asked from the worker once results are there.
+  const [zuhausePunkt, setZuhausePunkt] = useState<[number, number] | null>(null);
+  const hatErgebnis = !!fortschritt;
+  useEffect(() => {
+    if (!hatErgebnis) return;
+    let lebt = true;
+    void fragen<"zuhause">({ typ: "zuhause" })
+      .antwort.then((a) => lebt && setZuhausePunkt(a.punkt))
+      .catch(() => undefined);
+    return () => {
+      lebt = false;
+    };
+  }, [hatErgebnis, einstellungen.zuhause?.[0], einstellungen.zuhause?.[1]]);
   const zeitraumStarten = (z: ZeitraumWahl) => {
     void wegeSeit(z.von - 86400_000).then((andere) => {
       const wege: ZeitraumWeg[] = [
@@ -657,6 +670,7 @@ export function App() {
           }}
           erstesMal={erstesMal}
           stifte={stifte}
+          zuhause={zuhausePunkt}
           zeitraum={zeitraum}
           komplett={zeitreise === null ? komplettLinien : []}
           ueberblick={zeitreise === null ? fortschritt?.ueberblick : undefined}

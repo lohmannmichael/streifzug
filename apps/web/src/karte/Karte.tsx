@@ -5,6 +5,7 @@ import { einraster, glaetten, orteImBlick, vereinfachen } from "@streifzug/core"
 import { orteLaden, type Regionen } from "../daten/regionen";
 import { t } from "../texte/de";
 import { karteBauen, stilNeu } from "./aufbau";
+import { zuhauseEbenen, zuhauseFarbe, zuhauseFolgen } from "./zuhause";
 import { eigenesZeichnen, erstesMalSetzen, kompletteNamen, LEER, linienSammlung, namenFilterVergessen, setzeDaten, stifteSetzen, ueberblickSetzen } from "./ebenen";
 import { gebieteZeichnen, prozenteSetzen, veedelRahmen } from "./gebiete";
 import { ruhig, zeigeBox, zeigeGebiet } from "./kamera";
@@ -70,6 +71,8 @@ interface KartenProps {
   /** When each seen piece was first walked (year colours, replay). */
   erstesMal: Map<string, number>;
   stifte: { marker: string; kuli: string; jahresFarben: boolean };
+  /** Home (Michi, 30.11.2026): its building is marked on the plan. */
+  zuhause?: LonLat | null;
 }
 
 /** Ways drawn nicer (Michi, 25.11.2026): smoothed, on the seen streets, straight; counting stays as it is. */
@@ -114,6 +117,9 @@ export function Karte(props: KartenProps) {
   // Label of a tapped street: a small white sign at the street, moved with the map.
   const [etikett, setEtikett] = useState<EtikettZustand | null>(null);
   const dunkelRef = useRef(false);
+  const zuhauseRef = useRef(props.zuhause ?? null);
+  zuhauseRef.current = props.zuhause ?? null;
+  const zuhauseSetzen = useRef<((p: LonLat | null) => void) | null>(null);
   // Map service unreachable (Bauplan 3, C3): grey area with a sentence and "Nochmal".
   const [kaputt, setKaputt] = useState(false);
   // "Nochmal" builds the map anew: MapLibre waits for a failed style forever before it takes a
@@ -134,12 +140,16 @@ export function Karte(props: KartenProps) {
     if (navigator.webdriver) (window as unknown as { __karte?: MapLibreMap }).__karte = karte;
     stilDa.current = da;
     setKarteDa(karte);
+    zuhauseSetzen.current = zuhauseFolgen(karte);
 
     // Runs after every style load (also after switching light/dark). Seen streets and area shares
     // may have arrived before the style; draw them now so nothing gets lost.
     karte.on("style.load", () => {
       animation.current?.ende();
       eigenesZeichnen(karte);
+      zuhauseEbenen(karte, stifteRef.current.marker);
+      zuhauseSetzen.current?.(null);
+      zuhauseSetzen.current?.(zuhauseRef.current);
       stifteSetzen(karte, stifteRef.current);
       namenFilterVergessen();
       kompletteNamen(karte, komplettRef.current);
@@ -341,10 +351,18 @@ export function Karte(props: KartenProps) {
     else karte.easeTo({ ...ziel, duration: 600 });
   }, [props.zentrieren]);
 
+  // Home: its building is marked (Michi, 30.11.2026).
+  useEffect(() => {
+    zuhauseSetzen.current?.(props.zuhause ?? null);
+  }, [props.zuhause?.[0], props.zuhause?.[1], karteDa]);
+
   // Pens: colours and year colours.
   useEffect(() => {
     const karte = karteRef.current;
-    if (karte) stifteSetzen(karte, props.stifte);
+    if (karte) {
+      stifteSetzen(karte, props.stifte);
+      zuhauseFarbe(karte, props.stifte.marker);
+    }
   }, [props.stifte.marker, props.stifte.kuli, props.stifte.jahresFarben]);
 
   return (

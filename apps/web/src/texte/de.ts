@@ -3,6 +3,7 @@ export const de = {
   app: { name: "Unterwegs" },
   karte: {
     quelleKurz: "© OpenStreetMap · OpenMapTiles",
+    zuhause: "Zuhause",
     laedtNicht: "Der Plan lädt gerade nicht. Deine Wege sind sicher.",
     nochmal: "Nochmal",
     kmZeile: (gesehen: string, gesamt: string) => `${gesehen} von ${gesamt} entdeckt`,

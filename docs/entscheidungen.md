@@ -1,5 +1,9 @@
 # Entscheidungen
 
+## 30.11.2026: Zuhause auf dem Plan markiert
+- Michi: „Könntest du mein Zuhause markieren, das Haus, in dem ich wohne?“
+- Neu (`karte/zuhause.ts`): Ab Straßen-Zoom wird das Gebäude am Zuhause (festgelegt oder erkannt) mit dem Textmarker ausgemalt, mit Tintenrand, darunter „Zuhause“, wie von Hand auf einem gedruckten Plan. Das Gebäude kommt aus der Karte selbst (Ebene „building“): das, in dem der Punkt liegt, sonst das nächste bis 25 m; die Kartendaten fassen oft viele Häuser zusammen, genommen wird nur das eine. Ohne Gebäude ein Punkt. Gesucht wird erst auf fertig geladenem Plan. Im Browser hell und dunkel geprüft
+
 ## 30.11.2026: Autofahrt bleibt ein Weg, im Rückblick als Zeitraffer; Polaroid nicht mehr grau
 - Michi: Rückblick der Autofahrt: „beim Hinweg war ich sofort da, beim Rückweg ist es zwischendrin rumgesprungen“; ein Polaroid war ganz grau
 - Rückweg (30.11., 13:47): drei ungenaue Punkte (35–46 m) fielen weg, dadurch ein Sprung von 800 m in 44 s. Jeder Sprung über 300 m trennte bisher den Weg; der zweite Teil (1 km durch Weiden) hatte allein kein Auto-Tempo und zählte als zu Fuß. Neu (`splitOutings`, 3 Tests): Ein Sprung über 300 m trennt nur, wenn er nicht zur Zeit passt (über 90 s oder über 45 m/s). Gespeicherte Overland-Wege, die so getrennt wurden, werden beim Laden wieder zusammengeführt (der frühere behält seine Kennung, alle Punkte bleiben; sie liegen auch auf dem Server). Mit Michis Daten: Rückweg ein Weg, 4,7 km Auto
