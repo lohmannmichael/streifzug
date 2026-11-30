@@ -32,8 +32,8 @@ describe("splitOutings at jumps", () => {
     expect(teile.map((t) => t.length)).toEqual([3, 3]);
   });
 
-  it("nor a jump faster than a car on the motorway", () => {
-    const teile = splitOutings([fix(0, 0), fix(30, 40), fix(60, 80), fix(70, 900), fix(100, 940), fix(130, 980)]);
+  it("nor a jump faster than a train (over 300 km/h)", () => {
+    const teile = splitOutings([fix(0, 0), fix(30, 40), fix(60, 80), fix(65, 900), fix(100, 940), fix(130, 980)]);
     expect(teile.map((t) => t.length)).toEqual([3, 3]);
   });
 
@@ -86,6 +86,22 @@ describe("cleanFixes", () => {
     const ankunft = 3 * 3600;
     const dort = [0, 5, 10, 15].map((t, i) => lissabon(ankunft + t, i));
     expect(cleanFixes([...morgen, ...dort])).toHaveLength(7);
+  });
+
+  it("keeps a motorway ride at 200 km/h and a train at 300 km/h (Michi, 30.11.2026)", () => {
+    // Points every 11 s: 611 m (200 km/h) and 917 m (300 km/h) apart, always going on.
+    for (const mProS of [55.6, 83.3]) {
+      const fixes = [0, 11, 22, 33, 44, 55].map((t) => koeln(t, 0)).map((f, i) => ({ ...f, lon: 6.83 + (i * 11 * mProS) / 70_200 }));
+      expect(cleanFixes(fixes)).toHaveLength(6);
+      expect(splitOutings(cleanFixes(fixes))).toHaveLength(1);
+    }
+  });
+
+  it("drops a fast jump the next point does not confirm (an old location, then back on the way)", () => {
+    // Driving 25 m/s; at 33 s an old location 700 m behind (64 m/s), then on along the road.
+    const fixes = [0, 11, 22, 33, 44].map((t) => koeln(t, 0)).map((f, i) => ({ ...f, lon: 6.83 + (i * 11 * 25) / 70_200 }));
+    fixes[3] = { ...fixes[3]!, lon: 6.83 - 700 / 70_200 };
+    expect(cleanFixes(fixes).map((f) => f.t / 1000)).toEqual([0, 11, 22, 44]);
   });
 
   it("still drops a lone outlier after a pause when the next point does not confirm it", () => {

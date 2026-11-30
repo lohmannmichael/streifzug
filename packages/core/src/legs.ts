@@ -1,4 +1,5 @@
 import { distanceM } from "./geo";
+import { schnellBestaetigt } from "./import";
 import { seenPieceIds, type MatchOptions } from "./match";
 import type { Piece } from "./pieces";
 import { MAX_ACCURACY_M, type Fix } from "./track";
@@ -63,19 +64,20 @@ function motionArt(f: Fix): Art | null {
   return null;
 }
 
-/** Sorted, without duplicates, very inaccurate points (over 50 m) and jumps (over 50 m/s). */
+/** Sorted, without duplicates, very inaccurate points (over 50 m) and jumps (over 50 m/s, unless confirmed). */
 function saeubern(input: readonly Fix[]): Fix[] {
   const sorted = [...input].sort((a, b) => a.t - b.t);
   const out: Fix[] = [];
-  for (const f of sorted) {
-    if (!(f.acc <= MAX_ACC_M)) continue;
+  const genau = sorted.filter((f) => f.acc <= MAX_ACC_M);
+  genau.forEach((f, i) => {
     const prev = out.at(-1);
     if (prev) {
       const dt = (f.t - prev.t) / 1000;
-      if (dt <= 0 || d(prev, f) / dt > MAX_SPEED_MS) continue;
+      // Faster than 50 m/s only when the next point confirms it (motorway, train; Michi, 30.11.2026).
+      if (dt <= 0 || (d(prev, f) / dt > MAX_SPEED_MS && !schnellBestaetigt(prev, f, genau[i + 1]))) return;
     }
     out.push(f);
-  }
+  });
   return out;
 }
 

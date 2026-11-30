@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 30.11.2026: Schnelle Fahrten bleiben erhalten; Polaroid dunkel in Graphit
+- Michi: „Auf der Autobahn mal 150 oder so, dann sind die Punkte ganz weit auseinander“ – berücksichtigt?
+- Bis 160 km/h war es schon in Ordnung. Darüber trennte die neue Sprung-Regel den Weg, über 180 km/h warf eine ältere Regel die Punkte ganz weg (wie GPS-Ausreißer). Neu (`schnellBestaetigt`, 2 Tests): Ein Punkt über 50 m/s bleibt bis etwa 300 km/h (Autobahn, ICE), wenn der nächste Punkt das Tempo bestätigt und in dieselbe Richtung weitergeht (der letzte Punkt: wenn es davor schon schnell war). Ein alter Standort springt weg und zurück und fällt weiter heraus. Gilt beim Bereinigen und bei der Erkennung Auto/zu Fuß; ein Sprung trennt den Weg erst über 300 km/h. Mit Michis Daten: 4 genaue Punkte mehr, Straßen-Meter gleich
+- Polaroid im Dunkelmodus: Michi wählt aus drei Varianten „Graphit“ (dunkelgrauer Rahmen mit feiner heller Kante, helle Schrift)
+
 ## 30.11.2026: Zuhause auf dem Plan markiert
 - Michi: „Könntest du mein Zuhause markieren, das Haus, in dem ich wohne?“
 - Neu (`karte/zuhause.ts`): Ab Straßen-Zoom wird das Gebäude am Zuhause (festgelegt oder erkannt) mit dem Textmarker ausgemalt, mit Tintenrand, darunter „Zuhause“, wie von Hand auf einem gedruckten Plan. Das Gebäude kommt aus der Karte selbst (Ebene „building“): das, in dem der Punkt liegt, sonst das nächste bis 25 m; die Kartendaten fassen oft viele Häuser zusammen, genommen wird nur das eine. Ohne Gebäude ein Punkt. Gesucht wird erst auf fertig geladenem Plan. Im Browser hell und dunkel geprüft

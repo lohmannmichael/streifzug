@@ -41,13 +41,42 @@ export function parseGpx(text: string): Fix[] {
   return cleanFixes(out);
 }
 
-/** Sorted by time, without duplicates, inaccurate points (over 25 m) and jumps (over 50 m/s). */
+/** Fast travel still counts up to this (about 300 km/h: motorway, ICE), when confirmed. */
+export const MAX_FAHRT_MS = 85;
+
+const tempo = (a: Fix, b: Fix) => {
+  const dt = (b.t - a.t) / 1000;
+  return dt <= 0 ? Infinity : distanceM([a.lon, a.lat], [b.lon, b.lat]) / dt;
+};
+
+/**
+ * A point faster than 50 m/s from the one before (Michi, 30.11.2026: "auf der Autobahn mal 150
+ * oder so") is real when the next point confirms it: also at most MAX_FAHRT_MS from it, and going
+ * on in the same direction (an old location jumps away and back).
+ */
+export function schnellBestaetigt(a: Fix, f: Fix, b: Fix | undefined): boolean {
+  if (!b || tempo(a, f) > MAX_FAHRT_MS || tempo(f, b) > MAX_FAHRT_MS) return false;
+  const ky = 111_195;
+  const kx = ky * Math.cos((f.lat * Math.PI) / 180);
+  const u = [(f.lon - a.lon) * kx, (f.lat - a.lat) * ky];
+  const v = [(b.lon - f.lon) * kx, (b.lat - f.lat) * ky];
+  return u[0]! * v[0]! + u[1]! * v[1]! > 0.5 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!);
+}
+
+/** Sorted by time, without duplicates, inaccurate points (over 25 m) and jumps (over 50 m/s, unless confirmed). */
 export function cleanFixes(fixes: Fix[]): Fix[] {
   fixes.sort((a, b) => a.t - b.t);
   const gut = fixes.filter((f) => f.acc <= MAX_ACCURACY_M);
   const zuSchnell = (a: Fix, b: Fix) => {
     const dt = (b.t - a.t) / 1000;
     return dt <= 0 || distanceM([a.lon, a.lat], [b.lon, b.lat]) / dt > MAX_SPEED_MS;
+  };
+  /** Faster than MAX_SPEED_MS, but confirmed: motorway, train (see `schnellBestaetigt`). */
+  // The last point has no next one: there the stretch before confirms it, if it was fast already.
+  const bestaetigt = (a: Fix, f: Fix, i: number) => {
+    if (gut[i + 1]) return schnellBestaetigt(a, f, gut[i + 1]);
+    const davor = out.at(-2);
+    return !!davor && tempo(davor, a) > 0.6 * MAX_SPEED_MS && schnellBestaetigt(davor, a, f);
   };
   const out: Fix[] = [];
   gut.forEach((f, i) => {
@@ -57,7 +86,7 @@ export function cleanFixes(fixes: Fix[]): Fix[] {
     // outlier, when the next point agrees with it. Otherwise everything at the destination
     // would be dropped until enough time has passed (Köln → Lissabon: about 10 hours).
     const neuerStart = prev && f.t - prev.t >= NEUER_START_MS && gut[i + 1] !== undefined && !zuSchnell(f, gut[i + 1]!);
-    if (prev && zuSchnell(prev, f) && !neuerStart) return;
+    if (prev && zuSchnell(prev, f) && !neuerStart && !bestaetigt(prev, f, i)) return;
     out.push(f);
   });
   return ohneZacken(out);
@@ -92,7 +121,7 @@ const NEUER_START_MS = 10 * 60_000;
  * SPRUNG_ZEIT_MS and at most SPRUNG_TEMPO_MS it is going on, not a line across town.
  */
 const SPRUNG_ZEIT_MS = 90_000;
-const SPRUNG_TEMPO_MS = 45;
+const SPRUNG_TEMPO_MS = MAX_FAHRT_MS;
 function sprung(a: Fix, b: Fix, maxJump: number): boolean {
   const d = distanceM([a.lon, a.lat], [b.lon, b.lat]);
   if (d <= maxJump) return false;
