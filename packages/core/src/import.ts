@@ -87,8 +87,22 @@ function ohneZacken(fixes: Fix[]): Fix[] {
 const NEUER_START_MS = 10 * 60_000;
 
 /**
- * Splits a long history into outings at pauses (default 10 minutes) and at jumps (default 300 m,
- * so no straight line is ever drawn across town); tiny ones are dropped.
+ * A jump that splits an outing: further than `maxJump`, unless it fits the time (Michi, 30.11.2026:
+ * a car ride fell apart where three inaccurate points were dropped, 800 m in 44 s). Within
+ * SPRUNG_ZEIT_MS and at most SPRUNG_TEMPO_MS it is going on, not a line across town.
+ */
+const SPRUNG_ZEIT_MS = 90_000;
+const SPRUNG_TEMPO_MS = 45;
+function sprung(a: Fix, b: Fix, maxJump: number): boolean {
+  const d = distanceM([a.lon, a.lat], [b.lon, b.lat]);
+  if (d <= maxJump) return false;
+  const dt = b.t - a.t;
+  return dt > SPRUNG_ZEIT_MS || dt <= 0 || d / (dt / 1000) > SPRUNG_TEMPO_MS;
+}
+
+/**
+ * Splits a long history into outings at pauses (default 10 minutes) and at jumps (default 300 m
+ * that do not fit the time, so no straight line is drawn across town); tiny ones are dropped.
  */
 export function splitOutings(fixes: readonly Fix[], options: { maxPauseS?: number; maxJumpM?: number; minPoints?: number; minDistanceM?: number } = {}): Fix[][] {
   const maxPause = (options.maxPauseS ?? 600) * 1000;
@@ -99,7 +113,7 @@ export function splitOutings(fixes: readonly Fix[], options: { maxPauseS?: numbe
   let aktuell: Fix[] = [];
   for (const f of fixes) {
     const prev = aktuell.at(-1);
-    if (prev && (f.t - prev.t > maxPause || distanceM([prev.lon, prev.lat], [f.lon, f.lat]) > maxJump)) {
+    if (prev && (f.t - prev.t > maxPause || sprung(prev, f, maxJump))) {
       teile.push(aktuell);
       aktuell = [];
     }

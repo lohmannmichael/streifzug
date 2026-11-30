@@ -169,6 +169,8 @@ export function drohneAbspielen(karte: MapLibreMap, daten: RueckblickDaten, k: R
   let letzterPunkt: LonLat | null = null;
   /** While a flight runs (until this time), the pen waits and the camera is MapLibre's. */
   let fliegtBis = 0;
+  /** The car ride now shown from above. */
+  let autoJetzt: (typeof plan.abschnitte)[number] | null = null;
 
   const fliegen = (ziel: LonLat, dauer: number, jetzt: number) => {
     karte.flyTo({ center: mitteFuer(ziel, zoom), zoom, bearing: 0, duration: dauer, essential: true });
@@ -229,8 +231,24 @@ export function drohneAbspielen(karte: MapLibreMap, daten: RueckblickDaten, k: R
       zeiten.push(window.setTimeout(ende, 500));
       return;
     }
-    // A jump (first start, car ride, left-out stretch, next way): a calm flight, the pen waits.
-    const sprung = letzterPunkt ? distanceM(letzterPunkt, st.punkt) : Infinity;
+    // A car ride in time lapse (Michi, 30.11.2026): the whole ride from above, the camera still.
+    const auto = st.art === "gefahren" ? plan.abschnitte.find((a) => a.weg === st.weg && a.art === "gefahren" && a.dauer > 0 && st.m >= a.von - 0.5 && st.m <= a.bis + 0.5) : undefined;
+    if (auto) {
+      letzterPunkt = st.punkt;
+      if (autoJetzt !== auto) {
+        autoJetzt = auto;
+        const b = box(weg.coords.filter((_, i) => meter[i]! >= auto.von - 1 && meter[i]! <= auto.bis + 1));
+        const dauer = k.fenster ? 700 : 1200;
+        zeigeBox(karte, [[b[0], b[1]], [b[2], b[3]]], { top: f.oben + 24, bottom: f.unten + 24, left: f.links + 24, right: f.rechts + 24 }, { maxZoom: zoom, duration: dauer });
+        fliegtBis = jetzt + dauer;
+        mitte = null;
+      }
+      bild = requestAnimationFrame(schritt);
+      return;
+    }
+    // A jump (first start, left-out stretch, next way) or the end of a car ride: a calm flight, the pen waits.
+    const sprung = letzterPunkt && !autoJetzt ? distanceM(letzterPunkt, st.punkt) : Infinity;
+    autoJetzt = null;
     letzterPunkt = st.punkt;
     if (sprung > SPRUNG_M) fliegen(st.punkt, (sprung === Infinity ? 1800 : flugDauer(sprung)) * (k.fenster ? 0.45 : 1), jetzt);
     else kamera(st.punkt, dt);

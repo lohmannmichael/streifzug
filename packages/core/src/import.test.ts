@@ -27,9 +27,20 @@ describe("splitOutings", () => {
 });
 
 describe("splitOutings at jumps", () => {
-  it("never connects points more than 300 m apart", () => {
-    const teile = splitOutings([fix(0, 0), fix(30, 40), fix(60, 80), fix(90, 900), fix(120, 940), fix(150, 980)]);
+  it("does not connect points more than 300 m apart after a longer gap (no line across town)", () => {
+    const teile = splitOutings([fix(0, 0), fix(30, 40), fix(60, 80), fix(240, 900), fix(270, 940), fix(300, 980)]);
     expect(teile.map((t) => t.length)).toEqual([3, 3]);
+  });
+
+  it("nor a jump faster than a car on the motorway", () => {
+    const teile = splitOutings([fix(0, 0), fix(30, 40), fix(60, 80), fix(70, 900), fix(100, 940), fix(130, 980)]);
+    expect(teile.map((t) => t.length)).toEqual([3, 3]);
+  });
+
+  it("keeps a car ride together when a few inaccurate points in between were dropped (Michi, 30.11.2026)", () => {
+    // 800 m in 44 s: about 65 km/h through town.
+    const teile = splitOutings([fix(0, 0), fix(11, 200), fix(22, 400), fix(66, 1200), fix(77, 1350), fix(88, 1500)]);
+    expect(teile.map((t) => t.length)).toEqual([6]);
   });
 });
 

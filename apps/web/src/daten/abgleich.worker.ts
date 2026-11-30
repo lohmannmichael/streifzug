@@ -4,7 +4,7 @@ import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebie
 import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
 import type { Region, Summe } from "./regionen";
-import { alleLaden, einenLaden, ergebnisseMerken, importeEntfernen, importeLaden, vieleSpeichern, type ImportQuelle, type Streifzug } from "./speicher";
+import { alleLaden, einenLaden, ergebnisseMerken, importeEntfernen, importeLaden, loeschen, vieleSpeichern, type ImportQuelle, type Streifzug } from "./speicher";
 
 /**
  * Background worker. Everything heavy happens here, so the page stays smooth:
@@ -239,15 +239,39 @@ function andereLaden(): Promise<Map<string, Kopf>> {
     // Stored ways are cleaned again with the current rules (Michi, 29.11.2026: Bahnstraße stayed
     // blue, the way of 28.11. was stored before spikes were filtered). A changed way is saved; its
     // point count changes, so its stored result no longer fits and it is worked out again.
-    const geaendert: Streifzug[] = [];
-    const liste = roh.map((s) => {
+    const geaendert = new Map<string, Streifzug>();
+    let liste = roh.map((s) => {
       const sauber = cleanFixes([...s.fixes]);
       if (sauber.length === s.fixes.length || sauber.length < 2) return s;
       const neu = { ...s, fixes: sauber, startedAt: sauber[0]!.t, endedAt: sauber.at(-1)!.t };
-      geaendert.push(neu);
+      geaendert.set(neu.id, neu);
       return neu;
     });
-    if (geaendert.length) await vieleSpeichern(geaendert);
+    // Overland ways split at a jump that fits the time are joined again (Michi, 30.11.2026: a car
+    // ride fell apart, its second half counted as on foot). The earlier one keeps its id; all
+    // points stay (they are also on the server).
+    const weg = new Set<string>();
+    const overland = liste.filter((s) => s.quelle === "overland").sort((a, b) => a.startedAt - b.startedAt);
+    for (let i = 1; i < overland.length; i++) {
+      const a = overland[i - 1]!;
+      const b = overland[i]!;
+      if (b.startedAt - (a.endedAt ?? a.startedAt) > 600_000) continue;
+      const zusammen = splitOutings(cleanFixes([...a.fixes, ...b.fixes]));
+      if (zusammen.length !== 1) continue;
+      const sum = summarizeImported(zusammen[0]!);
+      const neu = { ...a, fixes: zusammen[0]!, endedAt: zusammen[0]!.at(-1)!.t, distanceM: sum.distanceM, mode: sum.mode };
+      overland[i] = neu;
+      geaendert.delete(a.id);
+      geaendert.set(neu.id, neu);
+      geaendert.delete(b.id);
+      weg.add(b.id);
+    }
+    if (weg.size) {
+      const neu = new Map(overland.map((s) => [s.id, s]));
+      liste = liste.filter((s) => !weg.has(s.id)).map((s) => neu.get(s.id) ?? s);
+      for (const id of weg) await loeschen(id);
+    }
+    if (geaendert.size) await vieleSpeichern([...geaendert.values()]);
     const m = new Map<string, Kopf>();
     for (const s of liste) {
       const n = s.fixes.length;

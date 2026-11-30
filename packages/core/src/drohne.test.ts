@@ -27,10 +27,17 @@ describe("planeDrohne (ruhig schweben, Michi 25.11.2026)", () => {
     expect(plan.dauer).toBeLessThan(2000);
   });
 
-  it("1 km of new streets takes about 11 seconds, car rides take no time", () => {
+  it("1 km of new streets takes about 11 seconds", () => {
     const plan = planeDrohne([weg(Array(20).fill("neu"))]);
     expect(plan.dauer / 1000).toBeCloseTo(10.9, 0);
-    expect(planeDrohne([weg(Array(200).fill("gefahren"))]).dauer).toBe(0);
+  });
+
+  it("car rides in time lapse: 2.5 to 5 seconds, a few meters of car none (Michi, 30.11.2026: \"sofort da\")", () => {
+    expect(planeDrohne([weg(Array(200).fill("gefahren"))]).dauer).toBe(5000);
+    expect(planeDrohne([weg(Array(10).fill("gefahren"))]).dauer).toBe(2500);
+    expect(planeDrohne([weg(Array(4).fill("gefahren"))]).dauer).toBe(0);
+    // The Polaroid's faster pace does not make car rides shorter.
+    expect(planeDrohne([weg(Array(200).fill("gefahren"))], { tempoFaktor: 3 }).dauer).toBe(5000);
   });
 
   it("too long: known stretches go faster first, the new ones keep their pace", () => {

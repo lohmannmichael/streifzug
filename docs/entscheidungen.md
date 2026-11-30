@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 30.11.2026: Autofahrt bleibt ein Weg, im Rückblick als Zeitraffer; Polaroid nicht mehr grau
+- Michi: Rückblick der Autofahrt: „beim Hinweg war ich sofort da, beim Rückweg ist es zwischendrin rumgesprungen“; ein Polaroid war ganz grau
+- Rückweg (30.11., 13:47): drei ungenaue Punkte (35–46 m) fielen weg, dadurch ein Sprung von 800 m in 44 s. Jeder Sprung über 300 m trennte bisher den Weg; der zweite Teil (1 km durch Weiden) hatte allein kein Auto-Tempo und zählte als zu Fuß. Neu (`splitOutings`, 3 Tests): Ein Sprung über 300 m trennt nur, wenn er nicht zur Zeit passt (über 90 s oder über 45 m/s). Gespeicherte Overland-Wege, die so getrennt wurden, werden beim Laden wieder zusammengeführt (der frühere behält seine Kennung, alle Punkte bleiben; sie liegen auch auf dem Server). Mit Michis Daten: Rückweg ein Weg, 4,7 km Auto
+- Polaroid (Drohne): Autofahrten hatten keine Zeit (die Kamera flog ans Ziel). Neu (`planeDrohne`, 1 Test): Zeitraffer, 2,5–5 s je Fahrt (unter 300 m Auto keine Zeit), die Kamera zeigt dabei die ganze Fahrt von oben und steht still; danach fliegt sie zurück zum Stift
+- Grau: Das Bildfenster wurde 0,7 s nach dem Öffnen gemessen; auf dem nach dem Update stark beschäftigten iPhone flog das Polaroid da noch ein, der Weichzeichner lag über dem Bild. Jetzt gemessen, wenn das Einfliegen zu Ende ist (und bei Größenänderung)
+
 ## 29.11.2026: Kurze Wegschnipsel werden nicht gezeichnet
 - Michi: „Warum sind da so kleine Linien?“ (Gut Clarenhof; Radweg an der Aachener Straße östlich der Bonnstraße)
 - Ursache: Bei einem Besuch (Gut Clarenhof, 22.11., eine Stunde) wackelt das GPS, die Routenerkennung legt kurze Wegstücke; neben der Straße bleiben vom versteckten Radweg ein Bogen und ein kurzer Abzweig übrig

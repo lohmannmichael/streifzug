@@ -10,10 +10,20 @@ import { distanceToLineM } from "./ziele";
 /**
  * Meters per second (Michi, 25.11.2026, second time: "viel zu hektisch, eher ruhig drüber
  * schweben"): one height for everything (zoom 15, see karte/drohne.ts), there new streets go about
- * 60 px/s (1 km in 11 s) and known stretches about 95 px/s. Car rides are not drawn along: the
- * camera flies over them (Infinity = no time in the plan).
+ * 60 px/s (1 km in 11 s) and known stretches about 95 px/s. Car rides: see AUTO_TEMPO.
  */
 export const DROHNE_TEMPO: Record<ReplayArt, number> = { neu: 90, bekannt: 140, gefahren: Infinity };
+/**
+ * Car rides in time lapse (Michi, 30.11.2026: "beim Hinweg war ich sofort da"): drawn along in
+ * 2.5–5 s, whatever their length, while the camera shows the whole ride from above. A few meters
+ * of car (under 300 m) take no time.
+ */
+const AUTO_TEMPO = 800;
+const AUTO_MIN_MS = 2500;
+const AUTO_MAX_MS = 5000;
+const AUTO_AB_M = 300;
+const autoDauer = (m: number) => (m < AUTO_AB_M ? 0 : Math.max(AUTO_MIN_MS, Math.min(AUTO_MAX_MS, (m / AUTO_TEMPO) * 1000)));
+
 /** At most this long (without the flights); then known stretches go faster or are left out, new ones last. */
 export const DROHNE_DECKEL_MS = 40_000;
 /** Known stretches may go at most this much faster before they are left out. */
@@ -67,7 +77,7 @@ export function planeDrohne(wege: readonly ReplayWeg[], optionen: { flugMs?: num
       else out.push({ von: meter[wi]![i]!, bis: meter[wi]![i + 1]!, art, dauer: 0 });
     }
     const da = out.filter((l) => l.bis > l.von);
-    for (const l of da) l.dauer = ((l.bis - l.von) / (DROHNE_TEMPO[l.art] * faktor)) * 1000;
+    for (const l of da) l.dauer = l.art === "gefahren" ? autoDauer(l.bis - l.von) : ((l.bis - l.von) / (DROHNE_TEMPO[l.art] * faktor)) * 1000;
     return da;
   });
   let auswahl = wege.map((_, i) => i).filter((i) => laeufe[i]!.length > 0);

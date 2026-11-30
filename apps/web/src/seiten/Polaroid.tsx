@@ -36,10 +36,32 @@ export function Polaroid(props: {
   const n = bilder.length;
   const onFenster = useRef(props.onFenster);
   onFenster.current = props.onFenster;
+  // The window is measured once the frame has landed (Michi, 30.11.2026: on a busy phone it was
+  // measured mid-flight, the blur lay over the picture): at the end of the fly-in, and again when
+  // the size changes. Without animation (reduced motion) at once.
+  const rahmen = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Only a real change is passed on (a new window restarts the replay).
+    let zuletzt = "";
+    const messen = () => {
+      if (!foto.current) return;
+      const r = foto.current.getBoundingClientRect();
+      const k = [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+      if (k === zuletzt) return;
+      zuletzt = k;
+      onFenster.current(r);
+    };
     const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const z = window.setTimeout(() => foto.current && onFenster.current(foto.current.getBoundingClientRect()), ruhig ? 0 : 700);
-    return () => window.clearTimeout(z);
+    const el = rahmen.current;
+    const z = window.setTimeout(messen, ruhig ? 0 : 2500);
+    el?.addEventListener("animationend", messen);
+    window.addEventListener("resize", messen);
+    if (ruhig) messen();
+    return () => {
+      window.clearTimeout(z);
+      el?.removeEventListener("animationend", messen);
+      window.removeEventListener("resize", messen);
+    };
   }, []);
   const gehe = (j: number) => j >= 0 && j < n && j !== i && props.onWahl(j);
 
@@ -48,6 +70,7 @@ export function Polaroid(props: {
       {props.fenster && <Schleier r={props.fenster} />}
       <div
         className="polaroid"
+        ref={rahmen}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => (wisch.current = e.clientX)}
         onPointerUp={(e) => {
