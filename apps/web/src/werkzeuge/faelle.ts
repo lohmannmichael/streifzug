@@ -40,6 +40,46 @@ const keinKuli = (punkt: LonLat, m = 8): Pruefung => (plan) => {
   const da = nah(plan.rot, punkt, m);
   return da.length ? `Kuli: ${da.map((p) => p.id).join(", ")}` : null;
 };
+/** Names of drawn and counted pieces, worked out once per plan. */
+const namenCache = new WeakMap<Plan, Map<string, string | null>>();
+async function namen(plan: Plan): Promise<Map<string, string | null>> {
+  let m = namenCache.get(plan);
+  if (!m) {
+    m = new Map();
+    for (const p of [...plan.aktiv.values(), ...plan.gefahren.values()]) m.set(p.id, await strassenName(p));
+    namenCache.set(plan, m);
+  }
+  return m;
+}
+/** A street is drawn yellow for at least `minM` meters. */
+const strasseGelb = (name: string, minM: number): Pruefung => async (plan) => {
+  const n = await namen(plan);
+  const m = plan.gelb.filter((p) => n.get(p.id) === name).reduce((s, p) => s + p.lengthM, 0);
+  return m >= minM ? null : `nur ${Math.round(m)} m gelb (mindestens ${minM})`;
+};
+/** A street has the pen line for at least `minM` meters. */
+const strasseKuli = (name: string, minM: number): Pruefung => async (plan) => {
+  const n = await namen(plan);
+  const m = plan.rot.filter((p) => n.get(p.id) === name).reduce((s, p) => s + p.lengthM, 0);
+  return m >= minM ? null : `nur ${Math.round(m)} m Kuli (mindestens ${minM})`;
+};
+/** The drawn yellow of two streets meets (a corner without a gap). */
+const ecke = (a: string, b: string): Pruefung => async (plan) => {
+  const n = await namen(plan);
+  const enden = (name: string) => plan.gelb.filter((p) => n.get(p.id) === name).flatMap((p) => [p.coords[0]!, p.coords.at(-1)!]);
+  const ea = enden(a);
+  const eb = enden(b);
+  if (!ea.length || !eb.length) return `${!ea.length ? a : b} nicht gelb`;
+  return ea.some((x) => eb.some((y) => distanceM(x, y) <= 3)) ? null : "Ecke offen";
+};
+/** All points in the time span (UTC) are of this kind (at least `min` of them). */
+const art = (von: string, bis: string, soll: "aktiv" | "gefahren", min = 3): Pruefung => (plan) => {
+  const [a, b] = [Date.parse(von), Date.parse(bis)];
+  const q = plan.punkte.filter((x) => x.fix.t >= a && x.fix.t <= b && x.art !== null);
+  if (q.length < min) return `nur ${q.length} Punkte`;
+  const falsch = q.filter((x) => x.art !== soll).length;
+  return falsch ? `${falsch} von ${q.length} Punkten nicht ${soll === "aktiv" ? "zu Fuß/Rad" : "Auto"}` : null;
+};
 const alle = (...p: Pruefung[]): Pruefung => async (plan) => {
   for (const x of p) {
     const f = await x(plan);
@@ -49,6 +89,33 @@ const alle = (...p: Pruefung[]): Pruefung => async (plan) => {
 };
 
 export const FAELLE: Fall[] = [
+  // Rules that must always hold.
+  {
+    gemeldet: "Regel",
+    was: "Autobahnen und Auffahrten werden nie gelb (zählen nicht)",
+    pruefen: (plan) => {
+      const n = [...plan.aktiv.values()].filter((p) => p.kind === "drive").length;
+      return n ? `${n} Autobahnstücke gelb` : null;
+    },
+  },
+  {
+    gemeldet: "Regel",
+    was: "Was gezeichnet ist, ist auch gezählt oder ein Weg",
+    pruefen: (plan) => {
+      const n = plan.gelb.filter((p) => !plan.aktiv.has(p.id)).length;
+      return n ? `${n} gezeichnete Stücke ohne Grundlage` : null;
+    },
+  },
+  // Earlier reports (before the case list, from docs/entscheidungen.md).
+  { gemeldet: "24.11. Karten-Update", was: "Ludwig-Jahn- und Hans-Willy-Mertens-Straße gelb", pruefen: alle(strasseGelb("Ludwig-Jahn-Straße", 1100), strasseGelb("Hans-Willy-Mertens-Straße", 180)) },
+  { gemeldet: "24.11. Moltkestraße", was: "Kuli-Linie der Autofahrt ohne Lücke", pruefen: strasseKuli("Moltkestraße", 340) },
+  { gemeldet: "26.11. Lövenich", was: "Ecke Moltkestraße/Brauweilerstraße geschlossen", pruefen: ecke("Moltkestraße", "Brauweilerstraße") },
+  { gemeldet: "29.11. Raabestraße/Schützenweg", was: "Spaziergang 28.11. zu Fuß, nicht blau", pruefen: alle(art("2026-11-28T15:13:00Z", "2026-11-28T15:19:00Z", "aktiv"), strasseGelb("Raabestraße", 100), strasseGelb("Schützenweg", 100)) },
+  { gemeldet: "29.11. Danziger Straße", was: "gelb („wo ich hingehe, muss ich auch wieder wegkommen“)", pruefen: strasseGelb("Danziger Straße", 440) },
+  { gemeldet: "29.11. Routenerkennung", was: "Breslauer Straße, Diepenbeekallee, Am Clarenhof gelb (Michi bestätigt)", pruefen: alle(strasseGelb("Breslauer Straße", 230), strasseGelb("Diepenbeekallee", 240), strasseGelb("Am Clarenhof", 200)) },
+  { gemeldet: "29.11. Auto ab Mitte 30", was: "Stadtfahrt 26.11. abends bleibt Auto", pruefen: art("2026-11-26T18:38:00Z", "2026-11-26T18:40:40Z", "gefahren") },
+  { gemeldet: "29.11. Lastenrad", was: "Lastenrad mit 23–26 km/h bleibt Rad (30.11.)", pruefen: art("2026-11-30T14:12:30Z", "2026-11-30T14:13:30Z", "aktiv") },
+  // Reports since the case list.
   { gemeldet: "29.11. Bistritzer Straße", was: "Ecke Kronstädter/Bistritzer Straße geschlossen", pruefen: gezeichnet([6.8429, 50.93122]) },
   { gemeldet: "29.11. Frechener Weg", was: "Abbiegung Frechener Weg → Gertrudisstraße geschlossen", pruefen: gezeichnet([6.82676, 50.93505]) },
   { gemeldet: "29.11. Am Kliepesch", was: "Ecke Am Kliepesch/Am Clarenhof geschlossen", pruefen: gezeichnet([6.82797, 50.93596]) },

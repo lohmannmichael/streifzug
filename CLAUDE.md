@@ -54,3 +54,17 @@ Eine App, die aufzeichnet, wo Michi zu Fuß und mit dem Rad war, Straßen freisc
 - Oberfläche: Deutsch, Du-Form, keine Emojis, kurze Texte, gendern mit Doppelpunkt (Nutzer:innen). Alle Texte in einer Sprachdatei (später Englisch)
 - Design laut `docs/PLAN.md` Abschnitt 4 (Design-System, Verbotsliste gegen den „KI-Look“) und 5 (Animationen); bei Oberflächen-Arbeit die Skills `frontend-design`, `ui-ux-pro-max`, `web-design-guidelines`, `accessibility-engineering` nutzen
 - Vor neuen Bibliotheken: offizielle Doku prüfen (Skill `source-driven-development`)
+
+## Erfahrungen (immer beachten, aus Michis Meldungen 22.–30.11.2026)
+
+- Ändert sich eine Regel im Abgleich, `ABGLEICH_VERSION` in `apps/web/src/daten/rechnen.ts` hochzählen, sonst rechnet das iPhone mit alten Ergebnissen weiter
+- Neue Regeln fürs Bereinigen oder Trennen von Punkten wirken nicht von selbst auf schon gespeicherte Wege: beim Laden nachziehen (Worker `andereLaden`: bereinigen, getrennte Overland-Wege zusammenführen)
+- Michis Bild zuerst auf die Version prüfen (Polaroid-Aussehen, „Version vom …“ unter Einstellungen); oft lief noch der alte Stand. Ihm dann sagen: App ganz schließen und neu öffnen
+- Änderungen an den Straßenstücken (`pieces.ts`): Gesamt-km eines Ausschnitts vorher/nachher messen (Abweichung unter 0,1 %, sonst Orte neu berechnen); Stück-Kennungen ändern sich, also Abgleich-Version hoch
+- Nur gemessene Ursachen beheben: erst mit Michis Punkten nachstellen (`plan.ts`, Bild mit Punkten), dann ändern; jede neue Regel mit seinen Daten vorher/nachher vergleichen und nicht Gemeintes (zum Beispiel echte kurze Straßen) ausschließen
+- Oberfläche (Polaroid, Rückblick, Karte): im Test-Browser Bildschirmfotos in hell und dunkel zu mehreren Zeitpunkten ansehen, nicht nur Tests laufen lassen. Bei Geschmacksfragen 2–3 Varianten als Bild zeigen und Michi wählen lassen
+- Maße von Elementen mit Animation erst nach dem Ende der Animation nehmen (das iPhone ist nach einem Update stark beschäftigt)
+- Oberflächentests dürfen nicht von Uhrzeit oder Datum abhängen (Testwege über Mitternacht, Reisen)
+- Autofahrten: Punkte liegen 100–300 m auseinander, Tempo bis 300 km/h ist echt (Autobahn, ICE); Autobahnen sind keine gezählten Stücke, aber Teil des Netzes für die Kuli-Linie
+- Nach jedem Push die Veröffentlichung prüfen und Michi die Uhrzeit der Version nennen
+

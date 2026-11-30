@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 30.11.2026: Alle früheren Meldungen als Prüffälle, Erfahrungen als Regeln
+- Michi: „Bitte auch alles, was zuvor gemacht wurde, auf Regeln überprüfen und wenn notwendig als Anpassung hinterlegen. Es soll in Zukunft immer gut laufen.“
+- Alle Einträge seit 22.11. durchgesehen. Mit Punkten prüfbar und aufgenommen (`faelle.ts`, jetzt 25): Autobahn nie gelb, nichts gezeichnet ohne Grundlage, Ludwig-Jahn-/Hans-Willy-Mertens-Straße nach Karten-Update, Kuli Moltkestraße, Ecke Moltkestraße/Brauweilerstraße, Spaziergang Raabestraße/Schützenweg zu Fuß, Danziger Straße, Breslauer Straße/Diepenbeekallee/Am Clarenhof, Stadtfahrt 26.11. Auto, Lastenrad Rad. Nicht aufgenommen: Unbestätigtes (Braugasse/Am Heidstamm) und Stellen vor dem 21.11. (keine Overland-Punkte)
+- Nicht mit Punkten prüfbare Lehren (Versionen auf dem iPhone, Messen nach Animationen, Uhrzeit in Tests, hell/dunkel-Bilder, Varianten zeigen, gespeicherte Wege nachziehen) als „Erfahrungen“ in CLAUDE.md
+
 ## 30.11.2026: Goldammerweg nicht mehr blau; jede Meldung wird ein Prüffall
 - Michi: „Hier war ich nicht“ (Goldammerweg blau). „Alles, was ich hier reinschicke, soll so gebaut werden, dass es nicht mehr vorkommt“
 - Ursache: Am 30.11. um 12:37 fuhr er die Auffahrt zur A1 hoch, 20–30 m neben dem Goldammerweg; der Punkt-Abgleich nimmt bei Autofahrten alles bis 20 m mit. Neu (`nebenAutobahn`, 2 Tests): Bei einer Autofahrt fällt eine Straße weg, die bis 50 m neben einer befahrenen Autobahn oder Auffahrt parallel läuft (nur Kuli-Linie, Zählen unverändert). Außerdem darf das Nachzeichnen von Lücken in Autofahrten die Autobahn benutzen (`mitAutobahn`, 2 Tests). Mit Michis Daten: Goldammerweg weg, dazu 6 Kuli-Stücke neben Autobahnen (Aachener, Venloer, Kurze Straße); gezählte Meter gleich. Abgleich-Version 26

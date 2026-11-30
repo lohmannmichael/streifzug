@@ -5,6 +5,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 **Geltender Plan: `docs/PLAN-3.md` (Bauplan Fassung 3, Umbauplan).** Fassung 2 (`docs/PLAN.md`) gilt weiter für Zählregeln, Datenbasis und Design-System. Ältere Notizen: `docs/archiv/STAND-bis-2026-11-22.md`.
 
 ## Was läuft
+- Prüffälle (30.11.): `apps/web/src/werkzeuge/faelle.ts`, 25 Fälle (2 feste Regeln, alle Meldungen seit 24.11.) gegen Michis Punkte, alle erfüllt. Jede neue Meldung wird ein Fall; vor jedem Push am Abgleich/Zeichnen/Rückblick müssen alle bestehen (CLAUDE.md)
 - Plan genauer (29.11., Abgleich-Version 24): Stücke enden an Kreuzungen (keine Lücken an Ecken, keine Stummel), beide Fahrbahnen gelb, kurze Lücken zwischen Wegen verschiedener Tage geschlossen, Straße vor dem Haus über eine Brücke vom Zuhause, Wege neben der Route (Parkplatzgassen) fallen weg. Prüfwerkzeug: `apps/web/src/werkzeuge/plan.ts` (rechnet den Plan aus einer Punkte-Datei wie die App)
 - Rückblick beim Öffnen und unter Rückblicke (Tipp auf einen Tag) als Polaroid (25.11.: Bild je Tag oder je Weg, blättern, km unterwegs und neu, Schalter in Stifte), darin bzw. sonst als ruhig schwebende Drohne (feste Höhe Zoom 15, Kamera gleitet nur nach, Autofahrten als Flug, höchstens 40 s; Schalter in Einstellungen → Stifte, aus = ruhig), oben „+340 m neu“ und „Neu/Komplett: Straße“
 - 23 Orte: Köln, Umkreis 20 km um Weiden (18 Gemeinden), Freising, Hameln, Emmerthal, New York
@@ -43,6 +44,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 | F Neues | F1–F7 | alle erledigt (22.11.), Michi prüft am iPhone |
 
 ## Offene Fragen an Michi
+- 30.11.: Der gelbe Haken nördlich der Ludwig-Jahn-Straße (Weg zu einem Gebäude, fast täglich 5–15 min): Kita o. Ä., also richtig? Graphit war „die graue Alternative“ (nicht das warmgraue Papier)? Abbiegespuren Bonnstraße noch gelb
 - 29.11.: Polaroid im Dunkelmodus (helles Fotopapier) und Gelb, das mit dem Stift kommt, am iPhone prüfen
 - 29.11.: Nach dem Neuöffnen am iPhone prüfen: Kronstädter/Bistritzer, Am Kliepesch, Frechener Weg/Gertrudisstraße, Ignystraße (kein Stummel), Ludwig-Jahn-Straße vor dem Haus, Aachener und Goethestraße beide Fahrbahnen, Parkplatz Bonnstraße, Weg im Süden. Bahnstraße war blau: mit den heutigen Regeln gelb. Abbiegespuren Aachener/Bonnstraße noch gelb: stören sie?
 - 23 Orte: Köln, Umkreis 20 km um Weiden (18 Gemeinden), Freising, Hameln, Emmerthal, New York
