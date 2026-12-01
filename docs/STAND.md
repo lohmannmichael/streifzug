@@ -44,7 +44,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 | F Neues | F1–F7 | alle erledigt (22.11.), Michi prüft am iPhone |
 
 ## Offene Fragen an Michi
-- 30.11.: Der gelbe Haken nördlich der Ludwig-Jahn-Straße (Weg zu einem Gebäude, fast täglich 5–15 min): Kita o. Ä., also richtig? Graphit war „die graue Alternative“ (nicht das warmgraue Papier)? Abbiegespuren Bonnstraße noch gelb
+- Abbiegespuren an der Kreuzung Aachener/Bonnstraße noch gelb: über die Kartendaten erkennen?
 - 29.11.: Polaroid im Dunkelmodus (helles Fotopapier) und Gelb, das mit dem Stift kommt, am iPhone prüfen
 - 29.11.: Nach dem Neuöffnen am iPhone prüfen: Kronstädter/Bistritzer, Am Kliepesch, Frechener Weg/Gertrudisstraße, Ignystraße (kein Stummel), Ludwig-Jahn-Straße vor dem Haus, Aachener und Goethestraße beide Fahrbahnen, Parkplatz Bonnstraße, Weg im Süden. Bahnstraße war blau: mit den heutigen Regeln gelb. Abbiegespuren Aachener/Bonnstraße noch gelb: stören sie?
 - 23 Orte: Köln, Umkreis 20 km um Weiden (18 Gemeinden), Freising, Hameln, Emmerthal, New York

@@ -1,5 +1,8 @@
 # Entscheidungen
 
+## 01.12.2026: Kita-Weg bleibt gelb, Graphit bestätigt
+- Michi: Der gelbe Weg nördlich der Ludwig-Jahn-Straße führt zur Kita (richtig gelb); „die graue Alternative“ war Graphit (dunkelgrauer Rahmen). Kita-Weg als Prüffall aufgenommen (`faelle.ts`, jetzt 26)
+
 ## 30.11.2026: Alle früheren Meldungen als Prüffälle, Erfahrungen als Regeln
 - Michi: „Bitte auch alles, was zuvor gemacht wurde, auf Regeln überprüfen und wenn notwendig als Anpassung hinterlegen. Es soll in Zukunft immer gut laufen.“
 - Alle Einträge seit 22.11. durchgesehen. Mit Punkten prüfbar und aufgenommen (`faelle.ts`, jetzt 25): Autobahn nie gelb, nichts gezeichnet ohne Grundlage, Ludwig-Jahn-/Hans-Willy-Mertens-Straße nach Karten-Update, Kuli Moltkestraße, Ecke Moltkestraße/Brauweilerstraße, Spaziergang Raabestraße/Schützenweg zu Fuß, Danziger Straße, Breslauer Straße/Diepenbeekallee/Am Clarenhof, Stadtfahrt 26.11. Auto, Lastenrad Rad. Nicht aufgenommen: Unbestätigtes (Braugasse/Am Heidstamm) und Stellen vor dem 21.11. (keine Overland-Punkte)

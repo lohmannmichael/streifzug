@@ -57,11 +57,11 @@ const strasseGelb = (name: string, minM: number): Pruefung => async (plan) => {
   const m = plan.gelb.filter((p) => n.get(p.id) === name).reduce((s, p) => s + p.lengthM, 0);
   return m >= minM ? null : `nur ${Math.round(m)} m gelb (mindestens ${minM})`;
 };
-/** A street has the pen line for at least `minM` meters. */
-const strasseKuli = (name: string, minM: number): Pruefung => async (plan) => {
+/** A street is drawn (yellow or pen line) for at least `minM` meters: no gap, whichever it is. */
+const strasseGezeichnet = (name: string, minM: number): Pruefung => async (plan) => {
   const n = await namen(plan);
-  const m = plan.rot.filter((p) => n.get(p.id) === name).reduce((s, p) => s + p.lengthM, 0);
-  return m >= minM ? null : `nur ${Math.round(m)} m Kuli (mindestens ${minM})`;
+  const m = [...plan.gelb, ...plan.rot].filter((p) => n.get(p.id) === name).reduce((s, p) => s + p.lengthM, 0);
+  return m >= minM ? null : `nur ${Math.round(m)} m gezeichnet (mindestens ${minM})`;
 };
 /** The drawn yellow of two streets meets (a corner without a gap). */
 const ecke = (a: string, b: string): Pruefung => async (plan) => {
@@ -108,7 +108,7 @@ export const FAELLE: Fall[] = [
   },
   // Earlier reports (before the case list, from docs/entscheidungen.md).
   { gemeldet: "24.11. Karten-Update", was: "Ludwig-Jahn- und Hans-Willy-Mertens-Straße gelb", pruefen: alle(strasseGelb("Ludwig-Jahn-Straße", 1100), strasseGelb("Hans-Willy-Mertens-Straße", 180)) },
-  { gemeldet: "24.11. Moltkestraße", was: "Kuli-Linie der Autofahrt ohne Lücke", pruefen: strasseKuli("Moltkestraße", 340) },
+  { gemeldet: "24.11. Moltkestraße", was: "ohne Lücke gezeichnet (Kuli der Autofahrt, später gelb)", pruefen: strasseGezeichnet("Moltkestraße", 1000) },
   { gemeldet: "26.11. Lövenich", was: "Ecke Moltkestraße/Brauweilerstraße geschlossen", pruefen: ecke("Moltkestraße", "Brauweilerstraße") },
   { gemeldet: "29.11. Raabestraße/Schützenweg", was: "Spaziergang 28.11. zu Fuß, nicht blau", pruefen: alle(art("2026-11-28T15:13:00Z", "2026-11-28T15:19:00Z", "aktiv"), strasseGelb("Raabestraße", 100), strasseGelb("Schützenweg", 100)) },
   { gemeldet: "29.11. Danziger Straße", was: "gelb („wo ich hingehe, muss ich auch wieder wegkommen“)", pruefen: strasseGelb("Danziger Straße", 440) },
@@ -164,6 +164,7 @@ export const FAELLE: Fall[] = [
     },
   },
   { gemeldet: "30.11. Goldammerweg", was: "nicht blau (Auffahrt zur A1 daneben)", pruefen: alle(keinKuli([6.8501, 50.941]), keinKuli([6.85014, 50.9406])) },
+  { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
 ];
 
 const datei = process.argv[2];
