@@ -164,6 +164,7 @@ export const FAELLE: Fall[] = [
     },
   },
   { gemeldet: "30.11. Goldammerweg", was: "nicht blau (Auffahrt zur A1 daneben)", pruefen: alle(keinKuli([6.8501, 50.941]), keinKuli([6.85014, 50.9406])) },
+  { gemeldet: "01.12. Moltkestraße (Neustadt-Süd)", was: "kein Zipfel nördlich der Richard-Wagner-Straße", pruefen: nichtGezeichnet([6.93271, 50.9356], 3) },
   { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
 ];
 

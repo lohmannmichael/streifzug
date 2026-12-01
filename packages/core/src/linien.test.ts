@@ -184,3 +184,19 @@ describe("eineLinieJeStrasse: Stummel", () => {
     expect(ids(r.gelb)).not.toContain("gehweg");
   });
 });
+
+describe("eineLinieJeStrasse: zweite Fahrbahn nur neben der ersten (Michi, 01.12.2026: Moltkestraße)", () => {
+  // Cross street east–west at y = 0; a north–south street with two carriageways (x = ±7) south of
+  // it, and on both sides a 21 m stub north of the crossing.
+  const quer = [linie("q-west", [-60, 0], [-7, 0]), linie("q-mitte", [-7, 0], [7, 0]), linie("q-ost", [7, 0], [60, 0])];
+  const sued = [-75, -50, -25].flatMap((y) => [linie(`w${y}`, [-7, y], [-7, y + 25], "street", 0.5), linie(`o${y}`, [7, y], [7, y + 25], "street", 0.5)]);
+  const stummel = [linie("w-nord", [-7, 0], [-7, 21], "street", 0.5), linie("o-nord", [7, 0], [7, 21], "street", 0.5)];
+
+  it("draws both carriageways where the street was walked, but no stub of the second one", () => {
+    const r = ids(eineLinieJeStrasse([...quer, ...sued, ...stummel], []).gelb);
+    expect(r).toContain("w-50");
+    expect(r).toContain("o-50");
+    expect(r).not.toContain("w-nord");
+    expect(r).not.toContain("o-nord");
+  });
+});

@@ -1,5 +1,10 @@
 # Entscheidungen
 
+## 01.12.2026: Kein Zipfel der zweiten Fahrbahn (Moltkestraße, Neustadt-Süd)
+- Michi: „Den Zipfel hier habe ich nicht zu Fuß gemacht“ (Moltkestraße nördlich der Richard-Wagner-Straße)
+- Ursache: Er ging auf dem nördlichen Gehweg der Richard-Wagner-Straße und bog in die Moltkestraße ab; zwei Punkte lagen auf dem ersten Stück nördlich der Kreuzung. Die Stummel-Regel blendete es auf der einen Fahrbahn aus, die Regel „beide Fahrbahnen zeichnen“ (29.11.) holte die andere Fahrbahn ungeprüft zurück (mein Fehler)
+- Neu (`eineLinieJeStrasse`, 1 Test): Die zweite Fahrbahn wird nur gezeichnet, wo daneben die erste gezeichnet ist. Mit Michis Daten: der Zipfel weg, außerdem 6 kurze Zipfel an Kreuzungen der Aachener Straße (Frechener Weg, Bonnstraße, Goethestraße), keine Lücken. Zählen unverändert. Prüffall aufgenommen (jetzt 27, alle erfüllt)
+
 ## 01.12.2026: Kita-Weg bleibt gelb, Graphit bestätigt
 - Michi: Der gelbe Weg nördlich der Ludwig-Jahn-Straße führt zur Kita (richtig gelb); „die graue Alternative“ war Graphit (dunkelgrauer Rahmen). Kita-Weg als Prüffall aufgenommen (`faelle.ts`, jetzt 26)
 

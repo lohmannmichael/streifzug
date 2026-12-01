@@ -102,8 +102,11 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
   // Both carriageways yellow (Michi, 29.11.2026: "in beide Richtungen markieren"). Stubs are still
   // found with one carriageway, so links over to the other one stay hidden; then the other
   // carriageway is drawn too.
+  // Only beside a drawn piece of the first one (Michi, 01.12.2026: a stub of the second
+  // carriageway came back where the first one's stub had been taken out).
   const da = new Set(gezeigt.map((p) => p.id));
-  const zweite = gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id));
+  const ersteDa = nachbarSuche(ohneStummel.filter((p) => p.kind === "street" && p.weight < 1), lat, o.winkelGrad);
+  const zweite = gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id) && ersteDa(p, MAX_GAP_M.major, () => true));
   const alle = [...ohneStummel, ...zweite];
   const gelbe = nachbarSuche(alle, lat, o.winkelGrad);
   return { gelb: alle, rot: rot.filter((p) => !gelbe(p, o.rotM, () => true)) };
