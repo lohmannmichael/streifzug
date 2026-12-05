@@ -227,3 +227,11 @@ describe("eineLinieJeStrasse: Querstück über zwei Fahrbahnen (Michi, 05.12.202
     expect(ids(eineLinieJeStrasse([...nord, ...sued, ...quer, abbieger], []).gelb)).not.toContain("abbieger");
   });
 });
+
+describe("eineLinieJeStrasse: stabil bei seltenen Formen (Belastungstest 05.12.2026)", () => {
+  it("does not crash on a piece whose two ends are the same point (a small loop)", () => {
+    const schleife: Piece = { id: "schleife", kind: "street", weight: 1, lengthM: 40, coords: [at(100, 0), at(110, 15), at(120, 0), at(100, 0)], mid: at(110, 15) };
+    const fuer: Piece = { ...schleife, coords: [at(200, 50), at(210, 65), at(220, 50), at(200, 50)], mid: at(210, 65) };
+    expect(() => eineLinieJeStrasse([...hauptstrasse(), schleife, linie("weiter", [100, 0], [100, -30]), fuer], [])).not.toThrow();
+  });
+});

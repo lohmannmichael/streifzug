@@ -3,7 +3,7 @@
  * home bridges, gaps between days, one line per street). Used by the checking tools plan.ts and
  * faelle.ts; never by the app itself.
  */
-import { artJePunkt, cleanFixes, eineLinieJeStrasse, hausBruecken, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
+import { artJePunkt, autoKorrekturen, legsKurz, cleanFixes, eineLinieJeStrasse, hausBruecken, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
 import { abgleichen } from "../daten/rechnen";
 import { stueckeDerKachel } from "../daten/strassen";
 
@@ -30,7 +30,8 @@ export interface Plan {
 
 /** Points from a JSON list of {t, lon, lat, acc, motion} (as read from the server). */
 export function fixesAus(roh: readonly Record<string, unknown>[]): Fix[] {
-  return roh.map((f) => ({ t: Number(f.t), lon: f.lon, lat: f.lat, acc: f.acc ?? 10, ...(f.motion ? { motion: f.motion } : {}) })) as Fix[];
+  // As the worker reads them from the server (motion and the phone's speed tell car from bike).
+  return roh.map((f) => ({ t: Number(f.t), lon: f.lon, lat: f.lat, acc: f.acc ?? 10, ...(f.motion ? { motion: f.motion } : {}), ...(f.speed !== null && f.speed !== undefined ? { speed: Number(f.speed) } : {}) })) as Fix[];
 }
 
 export async function planRechnen(fixes: Fix[]): Promise<Plan> {
@@ -40,20 +41,23 @@ export async function planRechnen(fixes: Fix[]): Promise<Plan> {
   const gefahren = new Map<string, Piece>();
   const herkunft = new Map<string, string>();
   const punkte: PlanPunkt[] = [];
+  // As the worker: the car rule across ways adds corrections.
+  const auto = autoKorrekturen(wege.map((w, i) => ({ id: String(i), legs: legsKurz(w) })), true);
   let davor: Fix | undefined;
-  for (const w of wege) {
+  for (const [wi, w] of wege.entries()) {
+    const korrekturen = auto.get(String(wi)) ?? [];
     const vorher = davor && w[0]!.t - davor.t <= 3 * 3600_000 ? davor : undefined;
     const ohne = ohneZuhause(w, heim);
     davor = w.at(-1);
     if (ohne.length < 2) continue;
-    const r = await abgleichen(ohne, true, [], vorher, hausBruecken(w, heim));
+    const r = await abgleichen(ohne, true, korrekturen, vorher, hausBruecken(w, heim));
     const name = new Date(w[0]!.t).toISOString().slice(0, 16);
     for (const p of r.aktiv) {
       aktiv.set(p.id, p);
       if (!herkunft.has(p.id)) herkunft.set(p.id, name);
     }
     for (const p of r.gefahren) gefahren.set(p.id, p);
-    const arten = artJePunkt(ohne);
+    const arten = artJePunkt(ohne, korrekturen);
     ohne.forEach((f, i) => punkte.push({ fix: f, weg: name, art: arten[i] ?? null }));
   }
   // As in the worker: short gaps between ways of different days.

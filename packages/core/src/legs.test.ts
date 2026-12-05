@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { folgenDerArt, seenByLegs, splitLegs } from "./legs";
+import { folgenDerArt, seenByLegs, splitLegs, autoKorrekturen, type LegKurz } from "./legs";
 import type { Piece } from "./pieces";
 import type { Fix } from "./track";
 
@@ -284,5 +284,96 @@ describe("Auto: mittleres Tempo", () => {
   it("half the time 29 km/h is a car, the cargo e-bike at 24 km/h is not", () => {
     expect(arten(strecke(0, 0, 29, 120, 10))).toEqual(["gefahren"]);
     expect(arten(strecke(0, 0, 24, 600, 10, ["automotive"]))).toEqual(["aktiv"]);
+  });
+});
+
+describe("Auto auch bei seltenen Punkten (Belastungstest 05.12.2026)", () => {
+  // A city drive: points every 20 s, on average 28 km/h (stops at lights); the phone measured
+  // 38–45 km/h at some points. The cargo e-bike: also every 20 s, the phone never above 27 km/h.
+  const fahrt = (spitze: number, schnitt: number): Fix[] =>
+    strecke(0, 0, schnitt, 600, 20).map((f, i) => ({ ...f, speed: (i % 4 === 1 ? spitze : schnitt * 0.8) / 3.6 }));
+
+  it("a city drive with sparse points stays a car ride (the phone's speed counts)", () => {
+    expect(arten(fahrt(42, 26))).toEqual(["gefahren"]);
+  });
+
+  it("the cargo e-bike with sparse points stays a bike", () => {
+    expect(arten(fahrt(27, 22))).toEqual(["aktiv"]);
+  });
+});
+
+describe("Wer mit dem Auto wegfährt, kam mit dem Auto (Michi, 05.12.2026: Kita 2.12.)", () => {
+  // Stop and go to the Kita (20 s fast, 20 s slow, about the given peak), 20 minutes there, then on
+  // clearly by car (70 km/h).
+  const hin = (spitze: number): Fix[] => {
+    const out: Fix[] = [];
+    let m = 0;
+    for (let s = 0; s <= 300; s += 10) {
+      const kmh = Math.floor(s / 20) % 2 === 0 ? spitze : spitze * 0.6;
+      out.push({ t: s * 1000, lon: 6.83, lat: 50.94 + m * M_LAT, acc: 8, speed: kmh / 3.6 });
+      m += (kmh / 3.6) * 10;
+    }
+    return out;
+  };
+  const ende = (spitze: number) => {
+    let m = 0;
+    for (let s = 0; s < 300; s += 10) m += ((Math.floor(s / 20) % 2 === 0 ? spitze : spitze * 0.6) / 3.6) * 10;
+    return m;
+  };
+  const dort = (kmh: number) => halt(301_000, ende(kmh), 1200);
+  const weg = (kmh: number) => strecke(1_502_000, ende(kmh), 70, 300, 10).map((f) => ({ ...f, speed: 70 / 3.6 }));
+
+  it("a borderline drive (peaks 32 km/h) that ends where a clear car ride starts is a car ride", () => {
+    expect(arten([...hin(32), ...dort(32), ...weg(32)])).toEqual(["gefahren", "gefahren"]);
+  });
+
+  it("the cargo e-bike (peaks 25 km/h) before a car ride stays a bike", () => {
+    expect(arten([...hin(25), ...dort(25), ...weg(25)])).toEqual(["aktiv", "gefahren"]);
+  });
+
+  it("a borderline ride on its own stays a bike", () => {
+    expect(arten(hin(32))).toEqual(["aktiv"]);
+  });
+});
+
+describe("autoKorrekturen: Auto-Zusammenhang über Weggrenzen (Belastungstest 05.12.2026: Funklöcher)", () => {
+  const kurz = (art: "aktiv" | "gefahren", grenz: boolean, von: number, bis: number, a: number, b: number, korrigiert = false): LegKurz => ({
+    art, grenz, von: von * 60_000, bis: bis * 60_000, a: [6.83, 50.94 + a * M_LAT], b: [6.83, 50.94 + b * M_LAT], ...(korrigiert ? { korrigiert } : {}),
+  });
+
+  it("a borderline ride in one way, a clear car ride starting there in the next way: car", () => {
+    const r = autoKorrekturen([
+      { id: "w1", legs: [kurz("aktiv", true, 0, 10, 0, 3000)] },
+      { id: "w2", legs: [kurz("gefahren", false, 30, 40, 3050, 9000)] },
+    ]);
+    expect(r.get("w1")).toEqual([{ von: 0, bis: 600_000, art: "gefahren" }]);
+    expect(r.has("w2")).toBe(false);
+  });
+
+  it("follows a chain, but not across a long gap, a far place, a slow ride or Michi's correction", () => {
+    const r = autoKorrekturen([
+      { id: "a", legs: [kurz("aktiv", true, 0, 10, 0, 3000)] },
+      { id: "b", legs: [kurz("aktiv", true, 20, 30, 3000, 6000)] },
+      { id: "c", legs: [kurz("gefahren", false, 40, 50, 6000, 9000)] },
+      { id: "fern", legs: [kurz("aktiv", true, 51, 55, 9500, 12000)] },
+      { id: "langsam", legs: [kurz("aktiv", false, 51, 55, 9000, 10000)] },
+      { id: "spaet", legs: [kurz("aktiv", true, 300, 310, 9000, 11000)] },
+      { id: "selbst", legs: [kurz("aktiv", true, 51, 55, 9000, 10000, true)] },
+    ]);
+    expect([...r.keys()].sort()).toEqual(["a", "b"]);
+  });
+
+  it("alleFahrten: every car ride of the whole way is fixed, so leaving out the points at home cannot turn it into a bike ride", () => {
+    const r = autoKorrekturen(
+      [
+        { id: "w1", legs: [kurz("aktiv", true, 0, 10, 0, 3000)] },
+        { id: "w2", legs: [kurz("gefahren", false, 30, 40, 3050, 9000), kurz("aktiv", false, 50, 60, 9000, 10000)] },
+        { id: "w3", legs: [kurz("gefahren", false, 100, 110, 0, 5000, true)] },
+      ],
+      true,
+    );
+    expect(r.get("w1")).toEqual([{ von: 0, bis: 600_000, art: "gefahren" }]);
+    expect(r.get("w2")).toEqual([{ von: 1_800_000, bis: 2_400_000, art: "gefahren" }]);
+    expect(r.has("w3")).toBe(false);
   });
 });

@@ -28,7 +28,7 @@ import { stueckeDerKachel } from "./strassen";
 // 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
 // 26 (30.11.2026): car gaps traced along motorways too; streets beside a driven motorway left out.
 // 27 (05.12.2026): car rides by route matching, gaps closed; route matching skips points off the streets.
-const ABGLEICH_VERSION = 27;
+const ABGLEICH_VERSION = 28;
 
 interface Flaeche {
   id: string;

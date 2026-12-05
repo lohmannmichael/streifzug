@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { ausnahmeAufloesen, hausBruecken, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
+import { autoKorrekturen, legsKurz, type LegKurz, ausnahmeAufloesen, hausBruecken, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
 import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds, zuhauseSchluesselSetzen } from "./rechnen";
 import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
@@ -181,7 +181,25 @@ function kurzMitArt(fixes: Fix[], korrekturen: readonly Korrektur[] = []): { coo
 const senden = (a: Antwort) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(a);
 const gueltig = (n: number, hash = "") => gueltigFuer(n, hash);
 let korrekturenJetzt: Record<string, Korrektur[]> = {};
-const hashVon = (id: string) => korrekturHash(korrekturenJetzt[id]);
+/**
+ * Corrections the app adds itself (Belastungstest 05.12.2026): every car ride, decided on the whole
+ * way before the points at home are left out, and a borderline ride that belongs to a car ride in
+ * the next or previous way (see autoKorrekturen). Michi's own corrections come first.
+ */
+let autoJe = new Map<string, Korrektur[]>();
+const kurzJe = new Map<string, { n: number; legs: LegKurz[] }>();
+const korrekturenFuer = (id: string): Korrektur[] => [...(korrekturenJetzt[id] ?? []), ...(autoJe.get(id) ?? [])];
+const hashVon = (id: string) => korrekturHash(korrekturenFuer(id));
+
+/** Michi's corrections laid over the legs in short (they are never changed by the app). */
+function mitKorrekturen(legs: readonly LegKurz[], k: readonly Korrektur[] | undefined): LegKurz[] {
+  if (!k?.length) return [...legs];
+  return legs.map((l) => {
+    const mitte = (l.von + l.bis) / 2;
+    const x = k.find((c) => mitte >= c.von - 1000 && mitte <= c.bis + 1000);
+    return x ? { ...l, art: x.art === "gefahren" ? "gefahren" : "aktiv", korrigiert: true } : l;
+  });
+}
 const QUELLEN: ImportQuelle[] = ["gpx", "overland"];
 
 // Matching results per outing (own and others) and the pieces behind them.
@@ -275,6 +293,8 @@ function andereLaden(): Promise<Map<string, Kopf>> {
     const m = new Map<string, Kopf>();
     for (const s of liste) {
       const n = s.fixes.length;
+      // Legs in short, for the car rule across ways (autoKorrekturen); kept while the way is unchanged.
+      if (kurzJe.get(s.id)?.n !== n) kurzJe.set(s.id, { n, legs: legsKurz(s.fixes) });
       // A stored result for this length (with or without corrections); whether its corrections are
       // still the current ones is checked when calculating.
       if (s.stueckIds && s.stueckIdsGueltig && (s.stueckIdsGueltig === gueltig(n) || s.stueckIdsGueltig.startsWith(`${gueltig(n)}:`))) {
@@ -338,13 +358,18 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     jeSpur.clear();
     andere = null;
   }
+  // All ways first: the car rule across ways decides some corrections, and they are part of the keys.
+  const alle = await andereLaden();
+  const zaehlende = [...alle.values()].filter((k) => zaehlt(k, z));
+  autoJe = autoKorrekturen([
+    ...zaehlende.flatMap((k) => (kurzJe.has(k.id) ? [{ id: k.id, legs: mitKorrekturen(kurzJe.get(k.id)!.legs, korrekturenJetzt[k.id]) }] : [])),
+    ...eigene.flatMap((e) => (e.fixes ? [{ id: e.id, legs: legsKurz(e.fixes, korrekturenJetzt[e.id]) }] : [])),
+  ], true);
   const keyVon = (id: string, n: number) => gueltig(n, hashVon(id));
   // Own outings: stored results first (cheap). The page sends them only if valid with the corrections.
   const fehlend: string[] = [];
   // Only results made under the current key (after a map update the ids may name other pieces).
   for (const s of eigene) if (s.ids && s.gueltig === keyVon(s.id, s.n) && jeSpur.get(s.id)?.key !== keyVon(s.id, s.n)) jeSpur.set(s.id, { key: keyVon(s.id, s.n), ids: s.ids, gefahren: s.gefahren ?? [] });
-  const alle = await andereLaden();
-  const zaehlende = [...alle.values()].filter((k) => zaehlt(k, z));
   for (const id of [...eigene.map((s) => s.id), ...zaehlende.map((k) => k.id)]) {
     const e = jeSpur.get(id);
     for (const p of [...(e?.ids ?? []), ...(e?.gefahren ?? [])]) if (!stueckNachId.has(p)) fehlend.push(p);
@@ -381,7 +406,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
     // One broken outing must not stop all the others: it is skipped (and tried again next time).
     let r: Awaited<ReturnType<typeof abgleichen>>;
     try {
-      r = await abgleichen(ohneZuhause(s.fixes, heim), s.locker, korrekturenJetzt[s.id] ?? [], await davorVon(s.id, s.fixes[0]?.t ?? 0), hausBruecken(s.fixes, heim));
+      r = await abgleichen(ohneZuhause(s.fixes, heim), s.locker, korrekturenFuer(s.id), await davorVon(s.id, s.fixes[0]?.t ?? 0), hausBruecken(s.fixes, heim));
     } catch (e) {
       console.warn("Weg übersprungen", s.id, e);
       uebersprungen.push(s.id);
@@ -619,7 +644,7 @@ async function antworten(a: Anfrage): Promise<void> {
       for (const k of (await andereLaden()).values()) {
         if ((k.empfangenAm ?? k.endedAt ?? k.startedAt) <= a.seit) continue;
         const fixes = ohneHaus(k.fixes ?? (await einenLaden(k.id))?.fixes ?? [], await zuhauseHolen());
-        if (fixes) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: strecke(fixes), ...kurzMitArt(fixes, korrekturenJetzt[k.id]) });
+        if (fixes) wege.push({ id: k.id, startedAt: k.startedAt, endedAt: k.endedAt ?? k.startedAt, distanceM: strecke(fixes), ...kurzMitArt(fixes, korrekturenFuer(k.id)) });
       }
       return senden({ typ: "wege", nr: a.nr, wege });
     }

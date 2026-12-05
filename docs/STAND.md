@@ -5,6 +5,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 **Geltender Plan: `docs/PLAN-3.md` (Bauplan Fassung 3, Umbauplan).** Fassung 2 (`docs/PLAN.md`) gilt weiter für Zählregeln, Datenbasis und Design-System. Ältere Notizen: `docs/archiv/STAND-bis-2026-11-22.md`.
 
 ## Was läuft
+- Belastungstest (05.12.): `apps/web/src/werkzeuge/robust.ts` verschlechtert Michis Punkte (seltener, Lücken, Rauschen, Funklöcher) und misst Treffer, Zusatz und „durchgehend“. Nach Änderungen am Abgleich laufen lassen; Treffer bei „alle 20 s“ und „20 % fehlen“ sollen nicht unter 97 % fallen
 - Messgröße „Wege durchgehend gezeichnet“ (`faelle.ts`, 05.12.): 21 von 46. Nächste Schritte: Überwege über zweibahnige Straßen als Verbindung zeichnen (nur die Linie, kein Gelb daneben)? Autobahnauffahrten verbinden; die Zahl darf nie sinken
 - Prüffälle (30.11.): `apps/web/src/werkzeuge/faelle.ts`, 25 Fälle (2 feste Regeln, alle Meldungen seit 24.11.) gegen Michis Punkte, alle erfüllt. Jede neue Meldung wird ein Fall; vor jedem Push am Abgleich/Zeichnen/Rückblick müssen alle bestehen (CLAUDE.md)
 - Plan genauer (29.11., Abgleich-Version 24): Stücke enden an Kreuzungen (keine Lücken an Ecken, keine Stummel), beide Fahrbahnen gelb, kurze Lücken zwischen Wegen verschiedener Tage geschlossen, Straße vor dem Haus über eine Brücke vom Zuhause, Wege neben der Route (Parkplatzgassen) fallen weg. Prüfwerkzeug: `apps/web/src/werkzeuge/plan.ts` (rechnet den Plan aus einer Punkte-Datei wie die App)

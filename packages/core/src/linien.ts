@@ -214,8 +214,9 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
       let punkt = enden[start]![richtung];
       for (;;) {
         if (grad(punkt) !== 2) break;
-        const weiter = anPunkt.get(punkt)!.find((i) => i !== stueck)!;
-        if (besucht.has(weiter)) break;
+        // A piece whose two ends are one point (a small loop) has no other piece here.
+        const weiter = anPunkt.get(punkt)!.find((i) => i !== stueck);
+        if (weiter === undefined || besucht.has(weiter)) break;
         besucht.add(weiter);
         kette.push(weiter);
         stueck = weiter;

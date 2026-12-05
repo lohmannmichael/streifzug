@@ -1,5 +1,18 @@
 # Entscheidungen
 
+## 05.12.2026: Belastungstest; Auto-Erkennung stabiler; Overland-Akku
+- Michi: „So aufbauen, dass es in Zukunft richtig stabil läuft, sämtliche Tests machen, prüfen, ob der Ansatz der richtige ist“; Overland braucht zu viel Akku
+- Neu: Belastungstest `apps/web/src/werkzeuge/robust.ts`. Er verschlechtert Michis echte Punkte absichtlich (weniger Punkte, fehlende Punkte, GPS-Rauschen, Funklöcher) und vergleicht mit dem vollen Stand: wie viel des Gelaufenen noch gefunden wird (Treffer), was neu und vielleicht falsch ist (Zusatz), wie viele Wege durchgehend sind
+- Gefunden und behoben:
+  - Absturz beim Zeichnen bei dünnen Punkten (`stummelWeg`, 1 Test)
+  - Auto auch bei seltenen Punkten: das Tempo, das das iPhone selbst misst, zählt mit (3-mal und in 10 % der Punkte über 34 km/h) (2 Tests)
+  - „Wer mit dem Auto wegfährt, kam mit dem Auto“: ein Grenz-Abschnitt (90 % des Tempos über 27 km/h) direkt vor oder nach einer Autofahrt (bis 150 m, bis 3 Stunden) ist Auto, auch über Weggrenzen (Funkloch teilt eine Fahrt) (4 Tests). Michis Korrekturen gehen immer vor
+  - Die Art (Auto oder aktiv) wird am ganzen Weg entschieden, bevor die Punkte zu Hause wegfallen. Vorher fehlte ohne die Punkte vor der Haustür der schnelle Anfang einer Fahrt, der Rest sah nach Rad aus (1 Test)
+- Ergebnis (Treffer / Zusatz): alle 20 s 99 % / 2,2 km, alle 30 s 97 % / 2,2 km, alle 15 s oder 25 m 98 % / 1,1 km, 20 % fehlende Punkte 99 % / 0,9 km (vorher 1,9 km), 40 % fehlend 98 % / 3,1 km, Funklöcher 94 % / 4,3 km, GPS ±10 m 82 %, alle 60 s nur 25 %. Der Zusatz bei dünnen Punkten sind fast nur zwei Stadtfahrten mit 29–36 km/h (26.11. abends, 4.12. Mittag): ohne genug Punkte nicht sicher von schnellem Rad zu unterscheiden; bewusst nicht weiter verschärft, sonst werden schnelle Radfahrten zu Autofahrten
+- Mit vollen Punkten jetzt Auto: Stadtfahrt 26.11. abends (iPhone-Tempo bis 43 km/h) und die Fahrten am 4.12. ab 13:41 nach der Autofahrt. Alle 28 Prüffälle erfüllt, durchgehend 21 von 46 (unverändert)
+- Overland (Michis Punkte): Seit 24.11. ist GPS nur noch 1–2 Stunden am Tag an, Takt etwa 11 s, Genauigkeit meist 13 m. Empfehlung: Sendeintervall und Paketgröße erhöhen, „Visit Tracking“ aus, Genauigkeit nicht über 10 m, Takt nicht über 15 s (siehe Test)
+- Abgleich-Version 28
+
 ## 05.12.2026: Strecke nachfahren statt Punkt für Punkt, auch im Auto; Messgröße „durchgehend“
 - Michi: „Nicht jeder einzelne Punkt, sondern dass man weiß, wo waren wir unterwegs, und dass dann alles geschlossen wird“; Autofahrt 2.12. (15:09) ist richtig blau, aber die Striche sind nicht durchgehend; auch wenn mal GPS fehlt. Rad bis 35 km/h bleibt so
 - Ursachen und Neues:

@@ -1,4 +1,4 @@
-import { distanceM } from "./geo";
+import { distanceM, type LonLat } from "./geo";
 import { schnellBestaetigt } from "./import";
 import { seenPieceIds, type MatchOptions } from "./match";
 import type { Piece } from "./pieces";
@@ -28,6 +28,8 @@ export interface Leg {
   unsicher: boolean;
   /** Set when Michi corrected this leg; then it wins over the recognition. */
   korrigiert?: KorrekturArt;
+  /** Fast enough to be a slow car ride (90 % of its speed above 27 km/h; see GRENZ_MS). */
+  grenz?: boolean;
   von: number;
   bis: number;
   fixes: Fix[];
@@ -154,9 +156,29 @@ function istAuto(fixes: readonly Fix[], tempi: readonly number[]): boolean {
   }
   // Or half the time 28 km/h and more (24.11.2026: start of a car ride, 29 km/h in the middle; the
   // cargo e-bike stays at about 25 km/h).
-  return warSchnell(fixes, tempi) || (oft >= 3 && oft >= 0.1 * (fixes.length - 1)) || (tempi.length >= 4 && quantil([...tempi], 0.5) >= AUTO_MITTE_MS);
+  // The speed the phone measured at each point (Belastungstest 05.12.2026: with a point every 20 s
+  // the point-to-point speed averages the short fast stretches between the lights away; the phone's
+  // own speed does not depend on how often points are kept).
+  const geraet = fixes.filter((f) => (f.speed ?? 0) >= AUTO_OFT_MS).length;
+  return (
+    warSchnell(fixes, tempi) ||
+    (oft >= 3 && oft >= 0.1 * (fixes.length - 1)) ||
+    (geraet >= 3 && geraet >= 0.1 * fixes.length) ||
+    (tempi.length >= 4 && quantil([...tempi], 0.5) >= AUTO_MITTE_MS)
+  );
 }
 const AUTO_MITTE_MS = 28 / 3.6;
+/** Above this (90 % of a ride's speed) a ride may be a slow car ride; the cargo e-bike stays below. */
+const GRENZ_MS = 27 / 3.6;
+/** A car ride starting at most this far and this long after a ride ended (the car stood there). */
+const AUTO_STEHT_M = 150;
+const AUTO_STEHT_MS = 3 * 3600_000;
+
+/** 90 % speed of a leg: the phone's own speed where it has one, else from the track. */
+function grenzTempo(l: Leg, tempi: readonly number[]): number {
+  const geraet = l.fixes.map((f) => f.speed).filter((v): v is number => v !== undefined && v >= 0);
+  return quantil(geraet.length >= l.fixes.length / 2 ? geraet : [...tempi], 0.9);
+}
 
 function einstufen(fixes: Fix[], tempi: number[]): { art: Art; unsicher: boolean } {
   // A leg alone: car only when it was faster than 35 km/h for a while (the phone's "car" is not
@@ -259,6 +281,7 @@ export function splitLegs(input: readonly Fix[], korrekturen: readonly Korrektur
     return { ...einstufen(fixes, idx.map((i) => tempi[i]!)), von: fixes[0]!.t, bis: fixes.at(-1)!.t, fixes };
   });
   const tempoJeLeg = teile.map((idx) => idx.map((i) => tempi[i]!));
+  legs.forEach((l, i) => (l.grenz = grenzTempo(l, tempoJeLeg[i]!) >= GRENZ_MS));
 
   // One trip = legs with only short stops between them (traffic lights, junctions). If it was
   // faster than 35 km/h for a while anywhere (Michi, 29.11.2026), it was a car: all its legs become
@@ -278,6 +301,27 @@ export function splitLegs(input: readonly Fix[], korrekturen: readonly Korrektur
         }
       }
     start = i;
+  }
+
+  // The car is where you left it (Michi, 05.12.2026: Kita on 2.12.): a ride in the borderline band
+  // (90 % of its speed at most 27 km/h is the cargo e-bike; above that a slow city drive) that ends
+  // where a car ride starts, or starts where one ends, is a car ride too. Repeated, so a chain of
+  // such rides follows. Does not depend on how dense the points are.
+  for (let geaendert = true; geaendert; ) {
+    geaendert = false;
+    legs.forEach((l, i) => {
+      if (l.art !== "aktiv" || !l.grenz) return;
+      const anschluss = legs.some((x, j) => {
+        if (x.art !== "gefahren" || j === i) return false;
+        const [a, b] = j < i ? [x.fixes.at(-1)!, l.fixes[0]!] : [l.fixes.at(-1)!, x.fixes[0]!];
+        return b.t - a.t >= 0 && b.t - a.t <= AUTO_STEHT_MS && d(a, b) <= AUTO_STEHT_M;
+      });
+      if (anschluss) {
+        l.art = "gefahren";
+        l.unsicher = false;
+        geaendert = true;
+      }
+    });
   }
 
   // Smoothing: short legs between two neighbours of the same kind take their kind.
@@ -358,4 +402,67 @@ export function seenByLegs(pieces: readonly Piece[], fixes: readonly Fix[], opti
     i = j;
   }
   return { aktiv, gefahren };
+}
+
+/** A leg in short: enough to see which rides belong to one car ride across ways. */
+export interface LegKurz {
+  art: Art;
+  /** Fast enough to be a slow car ride (90 % of its speed above 27 km/h). */
+  grenz: boolean;
+  von: number;
+  bis: number;
+  /** First and last point. */
+  a: LonLat;
+  b: LonLat;
+  /** Michi corrected it: never changed. */
+  korrigiert?: boolean;
+}
+
+/** The legs of a way in short (with Michi's corrections applied). */
+export function legsKurz(fixes: readonly Fix[], korrekturen: readonly Korrektur[] = []): LegKurz[] {
+  return splitLegs(fixes, korrekturen).map((l) => ({
+    art: l.art,
+    grenz: l.grenz ?? false,
+    von: l.von,
+    bis: l.bis,
+    a: [l.fixes[0]!.lon, l.fixes[0]!.lat],
+    b: [l.fixes.at(-1)!.lon, l.fixes.at(-1)!.lat],
+    ...(l.korrigiert ? { korrigiert: true } : {}),
+  }));
+}
+
+/**
+ * The car is where you left it, across ways (Belastungstest 05.12.2026: with signal gaps a car ride
+ * falls apart into several ways, and the borderline part lost the car ride it belonged to). A
+ * borderline leg (see splitLegs) that ends at most 150 m and 3 hours before a car ride starts, or
+ * starts where one ended, becomes a car ride; repeated for chains. Returns per way the corrections
+ * to add (Michi's own corrections always win). With `alleFahrten` it returns every car ride (see below).
+ */
+export function autoKorrekturen(wege: readonly { id: string; legs: readonly LegKurz[] }[], alleFahrten = false): Map<string, Korrektur[]> {
+  const alle = wege.flatMap((w) => w.legs.map((l) => ({ id: w.id, l, art: l.art })));
+  alle.sort((x, y) => x.l.von - y.l.von);
+  const out = new Map<string, Korrektur[]>();
+  for (let geaendert = true; geaendert; ) {
+    geaendert = false;
+    for (const x of alle) {
+      if (x.art !== "aktiv" || !x.l.grenz || x.l.korrigiert) continue;
+      const anschluss = alle.some((y) => {
+        if (y.art !== "gefahren" || y === x) return false;
+        const [a, b] = y.l.bis <= x.l.von ? [y.l.b, x.l.a] : y.l.von >= x.l.bis ? [x.l.b, y.l.a] : [null, null];
+        const dt = y.l.bis <= x.l.von ? x.l.von - y.l.bis : y.l.von - x.l.bis;
+        return a !== null && b !== null && dt <= AUTO_STEHT_MS && distanceM(a, b) <= AUTO_STEHT_M;
+      });
+      if (!anschluss) continue;
+      x.art = "gefahren";
+      geaendert = true;
+      if (!alleFahrten) (out.get(x.id) ?? out.set(x.id, []).get(x.id)!).push({ von: x.l.von, bis: x.l.bis, art: "gefahren" });
+    }
+  }
+  // With alleFahrten every car ride of the whole way is fixed (Belastungstest 05.12.2026): the app
+  // leaves out the points at home before matching, and without the start of a ride (fast, in the
+  // street at home) the rest looked like a bike ride. The kind is decided once, on the whole way.
+  if (alleFahrten)
+    for (const x of alle)
+      if (x.art === "gefahren" && !x.l.korrigiert) (out.get(x.id) ?? out.set(x.id, []).get(x.id)!).push({ von: x.l.von, bis: x.l.bis, art: "gefahren" });
+  return out;
 }
