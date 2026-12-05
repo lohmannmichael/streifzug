@@ -24,6 +24,8 @@ export interface RoutenOptionen {
   mindestM: number;
   /** Share of a piece the route must cover. */
   anteil: number;
+  /** Car rides: motorways and ramps belong to the network (Michi, 30.11.2026). */
+  mitAutobahn?: boolean;
 }
 
 export const ROUTEN_STANDARD: RoutenOptionen = { suchM: 30, kandidaten: 6, sigmaM: 10, betaM: 20, mindestM: 8, anteil: 0.6 };
@@ -65,7 +67,7 @@ function vonKnoten(kanten: Kante[][], a: number, grenze: number) {
 /** Ids of the pieces covered by the most likely route of `fixes` (only points up to 25 m inaccurate). */
 export function routeAbgleich(pieces: readonly Piece[], fixes: readonly Fix[], optionen: Partial<RoutenOptionen> = {}): Set<string> {
   const o = { ...ROUTEN_STANDARD, ...optionen };
-  const { kanten, nahe } = netz(pieces);
+  const { kanten, nahe } = netz(pieces, o.mitAutobahn);
   // Points: accurate ones, not bunched up.
   const punkte: LonLat[] = [];
   for (const f of fixes) {
@@ -92,20 +94,22 @@ export function routeAbgleich(pieces: readonly Piece[], fixes: readonly Fix[], o
     }
     kette = [];
   };
+  // The last point the chain used (a point without streets nearby is skipped, Michi 05.12.2026:
+  // a GPS jump or a gap must not break the route).
+  let zuletzt: LonLat | null = null;
   for (let t = 0; t < punkte.length; t++) {
     const p = punkte[t]!;
     const kand = nahe(p, o.suchM).slice(0, o.kandidaten);
-    if (kand.length === 0) {
-      abschliessen();
-      continue;
-    }
+    if (kand.length === 0) continue;
     const emission = kand.map((k) => -0.5 * (k.d / o.sigmaM) ** 2);
     const vorher = kette.at(-1);
-    if (!vorher) {
+    if (!vorher || !zuletzt) {
       kette.push({ knoten: kand.map((k) => k.i), wert: emission, zurueck: kand.map(() => -1), wege: kand.map(() => []) });
+      zuletzt = p;
       continue;
     }
-    const luft = distanceM(punkte[t - 1]!, p);
+    const luft = distanceM(zuletzt, p);
+    zuletzt = p;
     const grenze = luft * 2 + 60;
     const suche = vorher.knoten.map((a) => vonKnoten(kanten, a, grenze));
     const wert: number[] = [];

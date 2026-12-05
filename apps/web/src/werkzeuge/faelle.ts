@@ -80,6 +80,37 @@ const art = (von: string, bis: string, soll: "aktiv" | "gefahren", min = 3): Pru
   const falsch = q.filter((x) => x.art !== soll).length;
   return falsch ? `${falsch} von ${q.length} Punkten nicht ${soll === "aktiv" ? "zu Fuß/Rad" : "Auto"}` : null;
 };
+/**
+ * The drawn line of a way (yellow or pen) is one piece, without gaps (Michi, 05.12.2026: "die Strecke
+ * immer nachfahren, nicht Punkt für Punkt"): the drawn pieces near the way's points, joined where
+ * their ends touch, form one whole; `rest` allows a few loose bits (other days nearby).
+ */
+const durchgehend = (von: string, bis: string, rest = 0): Pruefung => (plan) => {
+  const [a, b] = [Date.parse(von), Date.parse(bis)];
+  const punkte = plan.punkte.filter((q) => q.fix.t >= a && q.fix.t <= b && q.fix.acc <= 25).map((q): LonLat => [q.fix.lon, q.fix.lat]);
+  if (punkte.length < 3) return `nur ${punkte.length} Punkte`;
+  // Near the line through the points (car points lie 100 m apart; a piece between them is far from both).
+  const stuecke = [...plan.gelb, ...plan.rot].filter((p) => p.kind !== "path" && [p.mid, p.coords[0]!, p.coords.at(-1)!].some((c) => distanceToLineM(c, punkte) <= 25));
+  // Union–find over pieces whose ends touch another piece (within 3 m).
+  const eltern = stuecke.map((_, i) => i);
+  const wurzel = (i: number): number => (eltern[i] === i ? i : (eltern[i] = wurzel(eltern[i]!)));
+  stuecke.forEach((p, i) => {
+    for (const ende of [p.coords[0]!, p.coords.at(-1)!])
+      stuecke.forEach((q, j) => {
+        if (i !== j && distanceToLineM(ende, q.coords) <= 3) eltern[wurzel(i)] = wurzel(j);
+      });
+  });
+  const teile = new Map<number, number>();
+  const nurAutobahn = new Map<number, boolean>();
+  stuecke.forEach((p, i) => {
+    teile.set(wurzel(i), (teile.get(wurzel(i)) ?? 0) + p.lengthM);
+    nurAutobahn.set(wurzel(i), (nurAutobahn.get(wurzel(i)) ?? true) && p.kind === "drive");
+  });
+  // A motorway passing under the way (bridge) is a bit of another ride, not a gap.
+  for (const [k, ja] of nurAutobahn) if (ja && (teile.get(k) ?? 0) < 100) teile.delete(k);
+  const anzahl = teile.size;
+  return anzahl <= 1 + rest ? null : `${anzahl} getrennte Teile (${[...teile.values()].map(Math.round).sort((x, y) => y - x).join(", ")} m)`;
+};
 const alle = (...p: Pruefung[]): Pruefung => async (plan) => {
   for (const x of p) {
     const f = await x(plan);
@@ -165,6 +196,7 @@ export const FAELLE: Fall[] = [
   },
   { gemeldet: "30.11. Goldammerweg", was: "nicht blau (Auffahrt zur A1 daneben)", pruefen: alle(keinKuli([6.8501, 50.941]), keinKuli([6.85014, 50.9406])) },
   { gemeldet: "01.12. Moltkestraße (Neustadt-Süd)", was: "kein Zipfel nördlich der Richard-Wagner-Straße", pruefen: nichtGezeichnet([6.93271, 50.9356], 3) },
+  { gemeldet: "05.12. Autofahrt Weiden-Nord", was: "Strecke vom 2.12. (15:09–15:21) durchgehend gezeichnet, ohne Lücken an den Ecken", pruefen: durchgehend("2026-12-02T14:09:00Z", "2026-12-02T14:21:20Z") },
   { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
 ];
 
@@ -178,5 +210,18 @@ if (datei) {
     console.log(`${ergebnis ? "FEHLER" : "ok    "}  ${f.gemeldet}: ${f.was}${ergebnis ? ` (${ergebnis})` : ""}`);
   }
   console.log(fehler ? `${fehler} von ${FAELLE.length} Fällen nicht erfüllt` : `Alle ${FAELLE.length} Fälle erfüllt`);
+  // Every way drawn in one piece? Shown, not (yet) a hard rule: the number must not go down.
+  let ganz = 0;
+  const offen: string[] = [];
+  for (const w of plan.wege) {
+    const von = new Date(w[0]!.t).toISOString();
+    const bis = new Date(w.at(-1)!.t).toISOString();
+    const r = await durchgehend(von, bis)(plan);
+    if (r === `nur ${plan.punkte.filter((q) => q.fix.t >= w[0]!.t && q.fix.t <= w.at(-1)!.t && q.fix.acc <= 25).length} Punkte`) continue;
+    if (r) offen.push(`${von.slice(0, 16)} ${r}`);
+    else ganz++;
+  }
+  console.log(`Wege durchgehend gezeichnet: ${ganz} von ${ganz + offen.length}`);
+  for (const o of offen) console.log(`  offen  ${o}`);
   process.exitCode = fehler ? 1 : 0;
 }

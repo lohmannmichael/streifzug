@@ -1,5 +1,15 @@
 # Entscheidungen
 
+## 05.12.2026: Strecke nachfahren statt Punkt für Punkt, auch im Auto; Messgröße „durchgehend“
+- Michi: „Nicht jeder einzelne Punkt, sondern dass man weiß, wo waren wir unterwegs, und dass dann alles geschlossen wird“; Autofahrt 2.12. (15:09) ist richtig blau, aber die Striche sind nicht durchgehend; auch wenn mal GPS fehlt. Rad bis 35 km/h bleibt so
+- Ursachen und Neues:
+  - Autofahrten liefen noch Punkt für Punkt (Punkte 70–100 m auseinander, Ecken fehlten). Jetzt auch mit der Routenerkennung (`routeAbgleich` mit `mitAutobahn`), kurze Lücken (bis 40 m) der Kuli-Linie werden geschlossen
+  - Routenerkennung: ein Punkt ohne Straße in der Nähe (GPS-Sprung, Funkloch) bricht die Route nicht mehr ab, er wird übersprungen (2 Tests)
+  - Zeichnen: ein gelbes Stück, das an die Kuli-Linie anschließt, ist kein Zipfel (Egelspfad); ein Querstück über die zweibahnige Straße, das an beiden Enden anschließt, wird gezeichnet (Frechener Weg über die Aachener Straße) (3 Tests)
+  - Kreuzungen: ein Zwischenpunkt einer Linie, der auf einer anderen Straße liegt, schneidet diese (Mohnweg/Blumenallee; 1 Test). Gesamtlänge im Kölner Westen +11 m auf 559 km
+- Prüffall „Autofahrt 2.12. durchgehend“ (scheiterte vorher mit 15 Teilen). Neu in `faelle.ts`: Messgröße „Wege durchgehend gezeichnet“ über alle Wege: vorher 17 von 46, jetzt 21 von 46. Übrig vor allem kurze Lücken an Überwegen der zweibahnigen Aachener Straße (Überwege werden auf Michis Wunsch nicht gezeichnet) und an Autobahnauffahrten. Die Zahl darf nicht sinken; sie wird in den nächsten Schritten weiter erhöht
+- Abgleich-Version 27
+
 ## 01.12.2026: Kein Zipfel der zweiten Fahrbahn (Moltkestraße, Neustadt-Süd)
 - Michi: „Den Zipfel hier habe ich nicht zu Fuß gemacht“ (Moltkestraße nördlich der Richard-Wagner-Straße)
 - Ursache: Er ging auf dem nördlichen Gehweg der Richard-Wagner-Straße und bog in die Moltkestraße ab; zwei Punkte lagen auf dem ersten Stück nördlich der Kreuzung. Die Stummel-Regel blendete es auf der einen Fahrbahn aus, die Regel „beide Fahrbahnen zeichnen“ (29.11.) holte die andere Fahrbahn ungeprüft zurück (mein Fehler)

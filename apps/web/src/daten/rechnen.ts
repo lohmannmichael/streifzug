@@ -27,7 +27,8 @@ import { stueckeDerKachel } from "./strassen";
 // 24 (29.11.2026): paths beside the route that only the point matching found are left out.
 // 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
 // 26 (30.11.2026): car gaps traced along motorways too; streets beside a driven motorway left out.
-const ABGLEICH_VERSION = 26;
+// 27 (05.12.2026): car rides by route matching, gaps closed; route matching skips points off the streets.
+const ABGLEICH_VERSION = 27;
 
 interface Flaeche {
   id: string;
@@ -160,7 +161,12 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // are no reason to leave the gap open here, as nothing is counted (Michi, 24.11.2026).
   for (const id of nachzeichnen(alle, folgenDerArt(fixes, korrekturen, "gefahren"), gefahrenIds, { maxM: 400, eindeutigFaktor: 0.99, fangM: 25, alleNahen: true, maxTempoMs: 200 / 3.6, mitAutobahn: true })) if (!aktivIds.has(id)) gefahrenIds.add(id);
   // Streets beside a driven motorway or ramp are not part of the car ride (Michi, 30.11.2026: Goldammerweg).
+  // Car rides are followed as one route too (Michi, 05.12.2026: the pen line had gaps at every
+  // corner, points 70–100 m apart), and short gaps in it are closed.
+  const autoFolgen = folgenDerArt(fixes, korrekturen, "gefahren");
+  for (const folge of autoFolgen) for (const id of routeAbgleich(alle, folge, { mitAutobahn: true })) if (!aktivIds.has(id)) gefahrenIds.add(id);
   for (const id of nebenAutobahn(alle, gefahrenIds)) gefahrenIds.delete(id);
+  if (autoFolgen.length) for (const id of lueckenSchliessen(alle, gefahrenIds)) if (!aktivIds.has(id)) gefahrenIds.add(id);
   for (const id of eckenSchliessen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   for (const id of lueckenSchliessen(alle, aktivIds)) aktivIds.add(id);
   // Two carriageways: one walked counts the other too (Michi, 22.11.2026).

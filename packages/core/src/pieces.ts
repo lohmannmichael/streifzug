@@ -187,6 +187,27 @@ function knotenErgaenzen(lines: readonly { coords: LonLat[]; bruecke?: boolean }
       neu[lj]!.push([j, u, ende]);
     }
   });
+  // A point of a line lying on another line's segment (Michi, 05.12.2026: Mohnweg on the
+  // Blumenallee, no shared node): that line gets the point as a node.
+  const AUF_LINIE_M = 0.5;
+  lines.forEach((l, li) => {
+    if (l.bruecke) return;
+    for (let i = 1; i < l.coords.length - 1; i++) {
+      const v = l.coords[i]!;
+      const e = xy(v);
+      for (const [lj, j] of umgebung(e[0], e[1])) {
+        if (lj === li || lines[lj]!.bruecke) continue;
+        const r = xy(lines[lj]!.coords[j - 1]!);
+        const s = xy(lines[lj]!.coords[j]!);
+        const [sx, sy] = [s[0] - r[0], s[1] - r[1]];
+        const l2 = sx * sx + sy * sy;
+        if (l2 === 0) continue;
+        const u = ((e[0] - r[0]) * sx + (e[1] - r[1]) * sy) / l2;
+        if (u * Math.sqrt(l2) < MIN_TEIL_M || (1 - u) * Math.sqrt(l2) < MIN_TEIL_M) continue;
+        if (Math.hypot(e[0] - r[0] - u * sx, e[1] - r[1] - u * sy) <= AUF_LINIE_M) neu[lj]!.push([j, u, v]);
+      }
+    }
+  });
   lines.forEach((l, li) => {
     const liste = neu[li]!;
     if (liste.length === 0) return;

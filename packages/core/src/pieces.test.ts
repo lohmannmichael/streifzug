@@ -154,3 +154,13 @@ describe("Kreuzungen ohne gemeinsamen Punkt (Michi, 29.11.2026: Frechener Weg, I
     expect(p.filter((x) => x.id.includes(":0:")).map((x) => Math.round(x.lengthM))).toEqual([25, 25, 25, 25]);
   });
 });
+
+describe("Einmündung mit einem Zwischenpunkt auf der Straße (Michi, 05.12.2026: Mohnweg/Blumenallee)", () => {
+  it("cuts a street where another line passes one of its points over it", () => {
+    // The side street runs from 30 m south to 30 m north and has a point exactly on the main street.
+    const seite: LonLat[] = [[mitte[0] + 37 * MX, mitte[1] - 30 * MY], [mitte[0] + 37 * MX, mitte[1]], [mitte[0] + 37 * MX, mitte[1] + 30 * MY]];
+    const p = piecesFromTile(tile, [{ props: { class: "minor" }, lines: [gerade(0, 100), seite] }]);
+    const enden = p.filter((x) => x.id.includes(":0:")).flatMap((x) => [x.coords[0]!, x.coords.at(-1)!]);
+    expect(enden.some((e) => Math.hypot((e[0] - mitte[0] - 37 * MX) / MX, (e[1] - mitte[1]) / MY) < 0.5)).toBe(true);
+  });
+});

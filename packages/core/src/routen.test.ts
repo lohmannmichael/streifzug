@@ -95,3 +95,28 @@ describe("nebenAutobahn (Michi, 30.11.2026: Goldammerweg neben der Auffahrt zur 
     expect(nebenAutobahn([...auffahrt, ...wohn], ids(wohn)).size).toBe(0);
   });
 });
+
+describe("routeAbgleich: Strecke nachfahren (Michi, 05.12.2026)", () => {
+  // An L: street A east along y = 0 to x = 200, then street S north from (200, 0) to (200, 200).
+  const netz = [...strasse("A", [0, 0], [200, 0]), ...strasse("S", [200, 0], [200, 200])];
+  it("a point far off the streets (GPS jump) does not break the route", () => {
+    const gang = fixes([[10, 2], [60, 3], [110, 2], [150, 80], [190, 3], [200, 40], [201, 90], [199, 150], [200, 195]], 15);
+    const r = routeAbgleich(netz, gang);
+    expect(r.has("A6")).toBe(true);
+    expect(r.has("A7")).toBe(true);
+    expect(r.has("S0")).toBe(true);
+  });
+
+  it("a car ride with points 100 m apart takes the whole corner", () => {
+    const fahrt = fixes([[20, 3], [120, 2], [205, 60], [198, 160]], 8);
+    const r = routeAbgleich(netz, fahrt, { mitAutobahn: true });
+    for (const i of ["A1", "A4", "A6", "A7", "S0", "S1", "S5"]) expect(r.has(i)).toBe(true);
+  });
+
+  it("a car ride can use a motorway ramp (drive), when allowed", () => {
+    const rampe = strasse("M", [0, 50], [200, 50]).map((p) => ({ ...p, kind: "drive" as const }));
+    const fahrt = fixes([[10, 52], [100, 49], [190, 51]], 4);
+    expect(namen(routeAbgleich([...netz, ...rampe], fahrt, { mitAutobahn: true }))).toEqual(["M"]);
+    expect(routeAbgleich([...netz, ...rampe], fahrt).size).toBe(0);
+  });
+});

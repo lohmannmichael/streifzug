@@ -200,3 +200,30 @@ describe("eineLinieJeStrasse: zweite Fahrbahn nur neben der ersten (Michi, 01.12
     expect(r).not.toContain("o-nord");
   });
 });
+
+describe("eineLinieJeStrasse: Gelb und Kuli schließen aneinander an (Michi, 05.12.2026: Egelspfad)", () => {
+  it("draws a short yellow piece between a yellow street and the pen line (no stub)", () => {
+    const kurz = linie("kurz", [50, 0], [50, 16]);
+    const rot = [linie("r1", [50, 16], [50, 40]), linie("r2", [50, 40], [50, 65])];
+    const r = eineLinieJeStrasse([...hauptstrasse(), kurz], rot);
+    expect(ids(r.gelb)).toContain("kurz");
+    expect(ids(r.rot)).toEqual(["r1", "r2"]);
+  });
+});
+
+describe("eineLinieJeStrasse: Querstück über zwei Fahrbahnen (Michi, 05.12.2026: Moltkestraße/Aachener Straße)", () => {
+  // Two carriageways east–west at y = +12 and y = -12; a side street crosses them (x = 50).
+  const nord = [0, 25, 50, 75].map((x) => linie(`n${x}`, [x, 12], [x + 25, 12], "street", 0.5));
+  const sued = [0, 25, 50, 75].map((x) => linie(`s${x}`, [x, -12], [x + 25, -12], "street", 0.5));
+  // Walked: north of the street and across it, the side street south of it was not walked.
+  const quer = [linie("q-nord", [50, 12], [50, 60]), linie("q-mitte", [50, 12], [50, -12])];
+
+  it("draws the crossing piece between the two drawn carriageways", () => {
+    expect(ids(eineLinieJeStrasse([...nord, ...sued, ...quer], []).gelb)).toContain("q-mitte");
+  });
+
+  it("still leaves out a diagonal turning link between them", () => {
+    const abbieger = linie("abbieger", [30, 12], [45, -12]);
+    expect(ids(eineLinieJeStrasse([...nord, ...sued, ...quer, abbieger], []).gelb)).not.toContain("abbieger");
+  });
+});
