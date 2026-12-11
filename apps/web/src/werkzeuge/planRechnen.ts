@@ -3,7 +3,7 @@
  * home bridges, gaps between days, one line per street). Used by the checking tools plan.ts and
  * faelle.ts; never by the app itself.
  */
-import { artJePunkt, autoKorrekturen, legsKurz, cleanFixes, eineLinieJeStrasse, hausBruecken, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
+import { BRUECKE_MAX_MS, artJePunkt, autoKorrekturen, legsKurz, cleanFixes, eineLinieJeStrasse, hausBruecken, lueckenZwischenWegen, ohneZuhause, splitOutings, zuhauseAus, type Fix, type LonLat, type Piece } from "@streifzug/core";
 import { abgleichen } from "../daten/rechnen";
 import { stueckeDerKachel } from "../daten/strassen";
 
@@ -40,13 +40,16 @@ export async function planRechnen(fixes: Fix[]): Promise<Plan> {
   const aktiv = new Map<string, Piece>();
   const gefahren = new Map<string, Piece>();
   const herkunft = new Map<string, string>();
+  const wegeGelb = new Map<string, Set<string>>();
+  const wegeRot = new Map<string, Set<string>>();
+  const merken = (m: Map<string, Set<string>>, id: string, w: string) => (m.get(id) ?? m.set(id, new Set()).get(id)!).add(w);
   const punkte: PlanPunkt[] = [];
   // As the worker: the car rule across ways adds corrections.
   const auto = autoKorrekturen(wege.map((w, i) => ({ id: String(i), legs: legsKurz(w) })), true);
   let davor: Fix | undefined;
   for (const [wi, w] of wege.entries()) {
     const korrekturen = auto.get(String(wi)) ?? [];
-    const vorher = davor && w[0]!.t - davor.t <= 3 * 3600_000 ? davor : undefined;
+    const vorher = davor && w[0]!.t - davor.t <= BRUECKE_MAX_MS ? davor : undefined;
     const ohne = ohneZuhause(w, heim);
     davor = w.at(-1);
     if (ohne.length < 2) continue;
@@ -55,8 +58,12 @@ export async function planRechnen(fixes: Fix[]): Promise<Plan> {
     for (const p of r.aktiv) {
       aktiv.set(p.id, p);
       if (!herkunft.has(p.id)) herkunft.set(p.id, name);
+      merken(wegeGelb, p.id, name);
     }
-    for (const p of r.gefahren) gefahren.set(p.id, p);
+    for (const p of r.gefahren) {
+      gefahren.set(p.id, p);
+      merken(wegeRot, p.id, name);
+    }
     const arten = artJePunkt(ohne, korrekturen);
     ohne.forEach((f, i) => punkte.push({ fix: f, weg: name, art: arten[i] ?? null }));
   }
@@ -69,6 +76,6 @@ export async function planRechnen(fixes: Fix[]): Promise<Plan> {
   const nachId = new Map(umgebung.map((p) => [p.id, p]));
   for (const [id] of lueckenZwischenWegen(umgebung, new Map([...aktiv.keys()].map((id) => [id, 0] as const)))) aktiv.set(id, nachId.get(id)!);
   for (const id of aktiv.keys()) gefahren.delete(id);
-  const linien = eineLinieJeStrasse([...aktiv.values()].filter((p) => p.kind === "street" || p.kind === "path"), [...gefahren.values()]);
+  const linien = eineLinieJeStrasse([...aktiv.values()].filter((p) => p.kind === "street" || p.kind === "path"), [...gefahren.values()], {}, (g, r) => [...(wegeGelb.get(g.id) ?? [])].some((w) => wegeRot.get(r.id)?.has(w)));
   return { wege, heim, aktiv, herkunft, gefahren, gelb: linien.gelb, rot: linien.rot, punkte };
 }

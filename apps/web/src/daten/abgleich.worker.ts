@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { autoKorrekturen, legsKurz, type LegKurz, ausnahmeAufloesen, hausBruecken, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
+import { BRUECKE_MAX_MS, autoKorrekturen, legsKurz, type LegKurz, ausnahmeAufloesen, hausBruecken, lueckenZwischenWegen, ohneZuhause, zuhauseAus, artJePunkt, type KompletteStrasse, type LonLat, type ReiseWeg, ueberblickLinien, gpxAus, zipErstellen, cleanFixes, density, distanceToLineM, parseGpx, splitOutings, summarizeImported, tileFor, TILE_ZOOM, type Fix, type Korrektur, type KorrekturArt, type Piece, distanceM, splitLegs } from "@streifzug/core";
 import { abgleichen, gueltigFuer, kartenStandSetzen, korrekturHash, meterJeGebiet, stueckeFuerIds, zuhauseSchluesselSetzen } from "./rechnen";
 import { kartenStandHolen, ortsName, stueckeDerKachel, strasseBei, strassenName } from "./strassen";
 import { kompletteBerechnen } from "./komplett";
@@ -74,7 +74,7 @@ export type Anfrage =
 
 export type Antwort =
   | { typ: "stand"; nr: number; fertig: number; gesamt: number }
-  | { typ: "ergebnis"; nr: number; stuecke: Piece[]; erstesMal: number[]; gefahren: Piece[]; proGebiet: [string, Summe][]; abzug: [string, Summe][]; draussen: Draussen[]; uebersprungen: string[]; komplett: KompletteStrasse[]; ueberblick: { gelb: LonLat[][]; rot: LonLat[][] }; kartenStand: string }
+  | { typ: "ergebnis"; nr: number; stuecke: Piece[]; erstesMal: number[]; gefahren: Piece[]; gefahrenSeit: number[]; proGebiet: [string, Summe][]; abzug: [string, Summe][]; draussen: Draussen[]; uebersprungen: string[]; komplett: KompletteStrasse[]; ueberblick: { gelb: LonLat[][]; rot: LonLat[][] }; kartenStand: string }
   | { typ: "stuecke"; nr: number; stuecke: Piece[] }
   | { typ: "komplett"; nr: number; komplett: KompletteStrasse[] }
   | { typ: "reiseWege"; nr: number; wege: ReiseWeg[] }
@@ -393,7 +393,7 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
   const heim = await zuhauseHolen();
   const davorVon = async (id: string, von: number): Promise<Fix | undefined> => {
     let best: (typeof zeiten)[number] | null = null;
-    for (const z of zeiten) if (z.id !== id && z.bis < von && von - z.bis <= 3 * 3600_000 && (!best || z.bis > best.bis)) best = z;
+    for (const z of zeiten) if (z.id !== id && z.bis < von && von - z.bis <= BRUECKE_MAX_MS && (!best || z.bis > best.bis)) best = z;
     if (!best) return undefined;
     if (best.eigen) return best.eigen.fixes?.at(-1);
     return (alle.get(best.id)?.fixes ?? (await einenLaden(best.id))?.fixes ?? undefined)?.at(-1);
@@ -493,7 +493,8 @@ async function berechne(nr: number, eigene: SpurDaten[], z: Zaehlen, liste: Regi
   const draussen = [...zellen.values()].filter((e) => e.m >= 200);
   // Fine lines for the overview far out (Bauplan 3, F5), worked out once per calculation.
   const ueberblick = { gelb: ueberblickLinien(stuecke.filter((p) => p.kind !== "drive")), rot: ueberblickLinien(gefahren.values()) };
-  senden({ typ: "ergebnis", nr, stuecke, erstesMal, gefahren: [...gefahren.values()], proGebiet: [...proGebiet], abzug: [...abzug], draussen, uebersprungen, komplett: zuletztKomplett, ueberblick, kartenStand: stand });
+  const gefahrenListe = [...gefahren.values()];
+  senden({ typ: "ergebnis", nr, stuecke, erstesMal, gefahren: gefahrenListe, gefahrenSeit: gefahrenListe.map((p) => gefahrenAb.get(p.id) ?? 0), proGebiet: [...proGebiet], abzug: [...abzug], draussen, uebersprungen, komplett: zuletztKomplett, ueberblick, kartenStand: stand });
   // Complete streets afterwards (Bauplan 3, F4): the first time with many ways this takes a few
   // seconds; the plan does not wait for it. A failure keeps the last list.
   try {

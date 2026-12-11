@@ -30,6 +30,22 @@ const nichtGezeichnet = (punkt: LonLat, m = 6, kind?: Piece["kind"]): Pruefung =
   const da = nah(plan.gelb, punkt, m, kind);
   return da.length ? `gelb gezeichnet: ${da.map((p) => p.id).join(", ")}` : null;
 };
+/**
+ * No snippets: every yellow piece (of that kind) within `m` of the point belongs to a drawn line of
+ * at least `minM` (pieces joined end to end, with all yellow). Walked ways there are fine.
+ */
+const keineSchnipsel = (punkt: LonLat, m: number, minM: number, kind?: Piece["kind"]): Pruefung => (plan) => {
+  const alleGelb = plan.gelb;
+  const el = alleGelb.map((_, i) => i);
+  const wz = (i: number): number => (el[i] === i ? i : (el[i] = wz(el[i]!)));
+  alleGelb.forEach((p, i) => {
+    for (const e of [p.coords[0]!, p.coords.at(-1)!]) alleGelb.forEach((q, j) => i !== j && distanceToLineM(e, q.coords) <= 3 && (el[wz(i)] = wz(j)));
+  });
+  const laenge = new Map<number, number>();
+  alleGelb.forEach((p, i) => laenge.set(wz(i), (laenge.get(wz(i)) ?? 0) + p.lengthM));
+  const kurz = alleGelb.filter((p, i) => (!kind || p.kind === kind) && distanceToLineM(punkt, p.coords) <= m && laenge.get(wz(i))! < minM);
+  return kurz.length ? `Schnipsel: ${kurz.map((p) => p.id).join(", ")}` : null;
+};
 /** No counted street within `m` of the point. */
 const nichtGezaehlt = (punkt: LonLat, m = 5): Pruefung => (plan) => {
   const da = nah(plan.aktiv.values(), punkt, m, "street");
@@ -177,7 +193,8 @@ export const FAELLE: Fall[] = [
   { gemeldet: "29.11. Süden", was: "kein Seitenweg an der Kronstädter Straße", pruefen: nichtGezeichnet([6.83952, 50.93007], 5, "path") },
   { gemeldet: "29.11. Bahnstraße", was: "gelb, nicht blau", pruefen: alle(gezeichnet([6.8395, 50.9405]), keinKuli([6.8395, 50.9405])) },
   { gemeldet: "29.11. Schulstraße", was: "Ende der Stichstraße gelb", pruefen: gezeichnet([6.83006, 50.93668]) },
-  { gemeldet: "29.11. Gut Clarenhof", was: "keine Wegschnipsel", pruefen: nichtGezeichnet([6.8133, 50.937], 60, "path") },
+  // 11.12.: since the walk on 06.12. the ways there are walked and yellow; still no snippets.
+  { gemeldet: "29.11. Gut Clarenhof", was: "keine Wegschnipsel (seit dem Spaziergang am 06.12. sind die Wege dort gelb)", pruefen: keineSchnipsel([6.8133, 50.937], 60, 100, "path") },
   { gemeldet: "29.11. Aachener Straße Ost", was: "kein Radweg-Bogen neben der Straße", pruefen: nichtGezeichnet([6.8175, 50.93871], 4, "path") },
   {
     gemeldet: "30.11. Autofahrt",
@@ -198,6 +215,8 @@ export const FAELLE: Fall[] = [
   { gemeldet: "01.12. Moltkestraße (Neustadt-Süd)", was: "kein Zipfel nördlich der Richard-Wagner-Straße", pruefen: nichtGezeichnet([6.93271, 50.9356], 3) },
   { gemeldet: "05.12. Autofahrt Weiden-Nord", was: "Strecke vom 2.12. (15:09–15:21) durchgehend gezeichnet, ohne Lücken an den Ecken", pruefen: durchgehend("2026-12-02T14:09:00Z", "2026-12-02T14:21:20Z") },
   { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
+  { gemeldet: "11.12. Freising, Alte Poststraße", was: "gelb vom Übernachten bis zum ersten Punkt am Morgen (Brücke über Nacht)", pruefen: alle(gezeichnet([11.75467, 48.4055]), gezeichnet([11.75549, 48.40583])) },
+  { gemeldet: "11.12. Freising, Wiesenthalstraße", was: "keine Stummel in Grottenau und Moltkestraße (keine zweite Fahrbahn)", pruefen: alle(nichtGezeichnet([11.75877, 48.40822], 3), nichtGezeichnet([11.75975, 48.40933], 3)) },
 ];
 
 const datei = process.argv[2];

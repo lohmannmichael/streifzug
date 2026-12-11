@@ -20,6 +20,8 @@ export interface Fortschritt {
   stuecke: Piece[];
   /** Pieces only driven (car, bus, train), for the pen line under the yellow. Never counted. */
   gefahren: Piece[];
+  /** Start of the way that first drove each piece in `gefahren` (same order); missing in older states. */
+  gefahrenSeit?: number[];
   /** Seen meters per area id (streets and paths separately). */
   proGebiet: Map<string, Summe>;
   /** When each piece in `stuecke` was first walked (same order): year colours and the replay. */
@@ -140,7 +142,7 @@ export function useFortschritt(
       if (a.nr !== aktuell.current) return;
       setRechnet(null);
       setFehler(a.uebersprungen.length ? `${a.uebersprungen.length} übersprungen (Straßendaten nicht geladen)` : null);
-      const f: Fortschritt = { stuecke: a.stuecke, erstesMal: a.erstesMal, gefahren: a.gefahren, proGebiet: new Map(a.proGebiet), abzug: new Map(a.abzug), draussen: a.draussen, komplett: a.komplett, ueberblick: a.ueberblick };
+      const f: Fortschritt = { stuecke: a.stuecke, erstesMal: a.erstesMal, gefahren: a.gefahren, gefahrenSeit: a.gefahrenSeit, proGebiet: new Map(a.proGebiet), abzug: new Map(a.abzug), draussen: a.draussen, komplett: a.komplett, ueberblick: a.ueberblick };
       echtDa.current = true;
       setFortschritt(f);
       setVorlaeufig(false);

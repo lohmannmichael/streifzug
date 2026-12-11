@@ -1,7 +1,7 @@
-import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, strassenNebenGehwegen, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
-import { stueckeDerKachel } from "./strassen";
+import { stueckeDerKachel, strassenName } from "./strassen";
 
 /**
  * The heavy part of the progress, without React, so it can run in the background worker
@@ -28,7 +28,7 @@ import { stueckeDerKachel } from "./strassen";
 // 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
 // 26 (30.11.2026): car gaps traced along motorways too; streets beside a driven motorway left out.
 // 27 (05.12.2026): car rides by route matching, gaps closed; route matching skips points off the streets.
-const ABGLEICH_VERSION = 28;
+const ABGLEICH_VERSION = 29;
 
 interface Flaeche {
   id: string;
@@ -153,7 +153,11 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   for (const id of nebenwegeOhneRoute(alle, nurPunkte, route)) aktivIds.delete(id);
   for (const id of nachzeichnen(alle, aktivFolgen, aktivIds)) aktivIds.add(id);
   // Pause bridge (Michi, 28.11.2026): from where the way before ended to where this one begins.
-  if (bruecke) for (const id of nachzeichnen(alle, [bruecke], aktivIds, PAUSENBRUECKE_OPTIONEN)) aktivIds.add(id);
+  if (bruecke) {
+    const ueber = nachzeichnen(alle, [bruecke], aktivIds, PAUSENBRUECKE_OPTIONEN);
+    // On the sidewalk beside a street: the street counts (it is what is drawn).
+    for (const id of [...ueber, ...strassenNebenGehwegen(alle, ueber)]) aktivIds.add(id);
+  }
   // From the door to the first point outside the home zone and back (the street in front of the house).
   if (haus.length) for (const id of nachzeichnen(alle, haus, aktivIds, PAUSENBRUECKE_OPTIONEN)) aktivIds.add(id);
   // Car rides too, only for the pen line (never counted): at car speed points are 150–300 m
@@ -170,7 +174,10 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   for (const id of eckenSchliessen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   for (const id of lueckenSchliessen(alle, aktivIds)) aktivIds.add(id);
   // Two carriageways: one walked counts the other too (Michi, 22.11.2026).
-  for (const id of fahrbahnenErgaenzen(alle, aktivIds)) aktivIds.add(id);
+  // Only beside the same street (names from the map; Freising, 11.12.2026).
+  const halbeNamen = new Map<string, string | null>();
+  for (const p of alle) if (p.kind === "street" && p.weight < 1) halbeNamen.set(p.id, await strassenName(p));
+  for (const id of fahrbahnenErgaenzen(alle, aktivIds, {}, (p) => halbeNamen.get(p.id) ?? null)) aktivIds.add(id);
   // Stubs: a short piece with a free end you never came near (Michi, 25.11.2026).
   for (const id of stummelEntfernen(alle, aktivIds, zuFuss)) aktivIds.delete(id);
   // Short dead ends (up to 30 m) are seen from their entrance (Michi, 29.11.2026).

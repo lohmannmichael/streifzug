@@ -47,7 +47,11 @@ function ladeKachel(tile: Tile): Promise<Kachel> {
     p = (async () => {
       const url = (await tileUrl()).replace("{z}", String(TILE_ZOOM)).replace("{x}", String(tile.x)).replace("{y}", String(tile.y));
       const antwort = await fetch(url);
-      if (!antwort.ok) return { stuecke: [], namen: [] };
+      // Only "no tile here" (404, 204) means no streets. Any other error (busy, rate limit while a
+      // long car ride loads hundreds of tiles; Michi, 11.12.2026: drive to Freising drawn as dots)
+      // must fail the calculation, or the gap would be stored with the result for good.
+      if (antwort.status === 404 || antwort.status === 204) return { stuecke: [], namen: [] };
+      if (!antwort.ok) throw new Error(`Kachel ${key}: ${antwort.status}`);
       const vt = new VectorTile(new PbfReader(await bytes(antwort)));
       const ebene = vt.layers.transportation;
       const features: TileFeature[] = [];

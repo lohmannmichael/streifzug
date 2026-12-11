@@ -5,6 +5,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 **Geltender Plan: `docs/PLAN-3.md` (Bauplan Fassung 3, Umbauplan).** Fassung 2 (`docs/PLAN.md`) gilt weiter für Zählregeln, Datenbasis und Design-System. Ältere Notizen: `docs/archiv/STAND-bis-2026-11-22.md`.
 
 ## Was läuft
+- Freising-Reise (11.12., Abgleich-Version 29): Pausen-Brücke über Nacht (bis 20 h), zweite Fahrbahn nur bei gleichem Straßennamen, Zipfel einer Fahrbahn an fremder Kuli-Linie blau statt gelb, einzelne Kuli-Schnipsel unter 50 m weg, Kartenkachel-Fehler werden nicht mehr als „leer“ gespeichert. 30 Prüffälle bestehen, durchgehend 36 von 75 (ohne die lange Fahrt). Details: `docs/entscheidungen.md`
 - Belastungstest (05.12.): `apps/web/src/werkzeuge/robust.ts` verschlechtert Michis Punkte (seltener, Lücken, Rauschen, Funklöcher) und misst Treffer, Zusatz und „durchgehend“. Nach Änderungen am Abgleich laufen lassen; Treffer bei „alle 20 s“ und „20 % fehlen“ sollen nicht unter 97 % fallen
 - Messgröße „Wege durchgehend gezeichnet“ (`faelle.ts`, 05.12.): 21 von 46. Nächste Schritte: Überwege über zweibahnige Straßen als Verbindung zeichnen (nur die Linie, kein Gelb daneben)? Autobahnauffahrten verbinden; die Zahl darf nie sinken
 - Prüffälle (30.11.): `apps/web/src/werkzeuge/faelle.ts`, 25 Fälle (2 feste Regeln, alle Meldungen seit 24.11.) gegen Michis Punkte, alle erfüllt. Jede neue Meldung wird ein Fall; vor jedem Push am Abgleich/Zeichnen/Rückblick müssen alle bestehen (CLAUDE.md)
@@ -46,6 +47,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 | F Neues | F1–F7 | alle erledigt (22.11.), Michi prüft am iPhone |
 
 ## Offene Fragen an Michi
+- 11.12. Freising: Was meinte das Bild Innenstadt (leerer Kreis)? Stört der gelbe Gehweg neben der Isarstraße? Blaue Stummel an Bahnhofstraße/Vöttinger Straße: Ist er dort gefahren?
 - Abbiegespuren an der Kreuzung Aachener/Bonnstraße noch gelb: über die Kartendaten erkennen?
 - 29.11.: Polaroid im Dunkelmodus (helles Fotopapier) und Gelb, das mit dem Stift kommt, am iPhone prüfen
 - 29.11.: Nach dem Neuöffnen am iPhone prüfen: Kronstädter/Bistritzer, Am Kliepesch, Frechener Weg/Gertrudisstraße, Ignystraße (kein Stummel), Ludwig-Jahn-Straße vor dem Haus, Aachener und Goethestraße beide Fahrbahnen, Parkplatz Bonnstraße, Weg im Süden. Bahnstraße war blau: mit den heutigen Regeln gelb. Abbiegespuren Aachener/Bonnstraße noch gelb: stören sie?

@@ -213,7 +213,14 @@ export function App() {
   );
   // On the map one line per street (Michi, 22.11.): no sidewalk, second carriageway or red pen
   // line beside the yellow. Counting is not affected.
-  const linien = useMemo(() => eineLinieJeStrasse(zaehlendeStuecke, fortschritt?.gefahren ?? []), [zaehlendeStuecke, fortschritt]);
+  // A yellow stub joins the pen line only when both come from the same way (Michi, 11.12.2026).
+  const linien = useMemo(() => {
+    const f = fortschritt;
+    if (!f?.gefahrenSeit) return eineLinieJeStrasse(zaehlendeStuecke, f?.gefahren ?? []);
+    const gelbSeit = new Map(f.stuecke.map((p, i) => [p.id, f.erstesMal[i]] as const));
+    const rotSeit = new Map(f.gefahren.map((p, i) => [p.id, f.gefahrenSeit![i]] as const));
+    return eineLinieJeStrasse(zaehlendeStuecke, f.gefahren, {}, (g, r) => gelbSeit.get(g.id) === rotSeit.get(r.id));
+  }, [zaehlendeStuecke, fortschritt]);
   const fremdeOrte = useFremdeOrte(fortschritt?.draussen, benutzer);
   // Places with ways, as points for the overview far out (Bauplan 3, F5): the middle of their box.
   const ortePunkte = useMemo(

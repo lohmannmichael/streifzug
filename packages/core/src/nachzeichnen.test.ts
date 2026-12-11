@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LonLat } from "./geo";
-import { mProGradLon, nachzeichnen, PAUSENBRUECKE_OPTIONEN, pausenBruecke } from "./nachzeichnen";
+import { mProGradLon, nachzeichnen, PAUSENBRUECKE_OPTIONEN, pausenBruecke, strassenNebenGehwegen } from "./nachzeichnen";
 import type { Piece } from "./pieces";
 import type { Fix } from "./track";
 
@@ -72,11 +72,36 @@ describe("pausenBruecke (Michi, 28.11.2026: Danziger Straße)", () => {
     expect(b!.length).toBe(2);
   });
 
-  it("not over a long time (next morning), a long distance or when the next way starts by car", () => {
-    expect(pausenBruecke(fix(0, 0, 0), zuFuss(300, 5 * 3600))).toBeNull();
+  it("also after a night (Michi, 11.12.2026, Freising: evening at the flat, first point next morning 260 m on)", () => {
+    // fix(…, s) is s seconds after midnight UTC: evening 18:00, next morning 08:00 (a night).
+    const abends = 18 * 3600;
+    expect(pausenBruecke(fix(0, 0, abends), zuFuss(300, abends + 14 * 3600))).not.toBeNull();
+  });
+
+  it("but not after a long stop during the day (Moltkestraße, 01.12.2026: 4.5 hours at work)", () => {
+    expect(pausenBruecke(fix(0, 0, 7 * 3600), zuFuss(300, 11.5 * 3600))).toBeNull();
+  });
+
+  it("not over a long time (a day away), a long distance or when the next way starts by car", () => {
+    expect(pausenBruecke(fix(0, 0, 18 * 3600), zuFuss(300, 18 * 3600 + 21 * 3600))).toBeNull();
     expect(pausenBruecke(fix(0, 0, 0), zuFuss(900, 35 * 60))).toBeNull();
     const auto = [0, 1, 2, 3, 4, 5].map((i) => fix(300 + i * 150, 0, 35 * 60 + i * 10));
     expect(pausenBruecke(fix(0, 0, 0), auto)).toBeNull();
+  });
+
+  it("a sidewalk mapped beside the street is not a second way (Michi, 11.12.2026, Freising: Alte Poststraße)", () => {
+    const stuecke = [strasse("a", [0, 0], [100, 0]), strasse("b", [100, 0], [200, 0]), strasse("c", [200, 0], [300, 0])];
+    const gehweg = [strasse("g0", [0, 0], [0, 8]), strasse("g1", [0, 8], [150, 8]), strasse("g2", [150, 8], [300, 8]), strasse("g3", [300, 8], [300, 0])].map((p) => ({ ...p, kind: "path" as const }));
+    const b = pausenBruecke(fix(0, 0, 0), zuFuss(300, 35 * 60))!;
+    expect([...nachzeichnen([...stuecke, ...gehweg], [b], new Set(), PAUSENBRUECKE_OPTIONEN)].sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("without points the street wins over the sidewalk beside it, even from the sidewalk's side", () => {
+    const stuecke = [strasse("a", [0, 0], [100, 0]), strasse("b", [100, 0], [200, 0]), strasse("c", [200, 0], [300, 0])];
+    const gehweg = [strasse("g0", [0, 0], [0, 8]), strasse("g1", [0, 8], [150, 8]), strasse("g2", [150, 8], [300, 8]), strasse("g3", [300, 8], [300, 0])].map((p) => ({ ...p, kind: "path" as const }));
+    const morgens = [0, 1, 2, 3, 4, 5].map((i) => fix(300 + i * 12, 6, 17 * 3600 + i * 10));
+    const b = pausenBruecke(fix(0, 6, 0), morgens)!;
+    expect([...nachzeichnen([...stuecke, ...gehweg], [b], new Set(), PAUSENBRUECKE_OPTIONEN)].sort()).toEqual(["a", "b", "c"]);
   });
 
   it("then the gap is traced along the street when the way is clear", () => {
@@ -112,5 +137,13 @@ describe("nachzeichnen: Autofahrt auf der Autobahn (Michi, 30.11.2026: Goldammer
   it("walking never uses the motorway", () => {
     const r = nachzeichnen([...autobahn, ...daneben], [[fix(0, 0, 0), fix(0, 400, 300)]], new Set(), { maxM: 450 });
     expect([...r].some((id) => id.startsWith("a"))).toBe(false);
+  });
+});
+
+describe("strassenNebenGehwegen (Michi, 11.12.2026, Freising: Alte Poststraße)", () => {
+  it("a traced sidewalk counts the street beside it, not a side street or a street further away", () => {
+    const strassen = [strasse("a", [0, 0], [25, 0]), strasse("b", [25, 0], [50, 0]), strasse("quer", [25, 0], [25, -25]), strasse("weit", [0, 40], [50, 40])];
+    const gehweg = [strasse("g1", [0, 8], [25, 8]), strasse("g2", [25, 8], [50, 8])].map((p) => ({ ...p, kind: "path" as const }));
+    expect([...strassenNebenGehwegen([...strassen, ...gehweg], new Set(["g1", "g2"]))].sort()).toEqual(["a", "b"]);
   });
 });

@@ -1,5 +1,18 @@
 # Entscheidungen
 
+## 11.12.2026: Freising-Reise (Bilder vom 11.12.)
+- Michi schickte Bilder ohne Text von der Fahrt nach Freising (10.12.) und aus Freising. Mit seinen Punkten nachgestellt (nur lesend):
+  - **Alte Poststraße blau statt gelb** (zwischen Ferienwohnung und Wiesenthalstraße): Morgens wachte Overland erst gut 250 m nach dem Losgehen auf. Die Pausen-Brücke galt nur bis 3 Stunden Pause. Neu: über eine Nacht (2 Uhr liegt in der Pause) bis 20 Stunden, tagsüber weiter bis 3 Stunden (`BRUECKE_MAX_MS`; eine Brücke über jede lange Pause zeichnete in Köln einen Zipfel nach einem Bürotag, 3 Tests). Damit die Brücke den Weg findet: Sie sucht unter mehr Knoten am Startpunkt (der Abendpunkt lag im Hof), zieht Straßen leicht den Gehwegen vor, und ein Gehweg direkt neben der Straße gilt nicht als „zweiter möglicher Weg“. Läuft die Brücke doch auf dem Gehweg, zählt die Straße daneben (`strassenNebenGehwegen`, 3 Tests)
+  - **Stummel in Grottenau und Moltkestraße** an der Wiesenthalstraße: Die Straßen laufen dort ein Stück neben der Wiesenthalstraße und galten als ihre zweite Fahrbahn. Neu (`fahrbahnenErgaenzen`, 1 Test): die zweite Fahrbahn nur, wenn sie gleich heißt (Namen aus der Karte; ohne Namen wie bisher)
+  - **Fahrt nach Freising gestrichelt**: Mit seinen Punkten ist die Linie durchgehend. Wahrscheinliche Ursache: Bei 600 km lädt die App Hunderte Kartenkacheln; antwortete der Kartendienst mit einem Fehler (zum Beispiel „zu viele Anfragen“), galt die Kachel als „keine Straßen“ und das Ergebnis wurde so gespeichert. Neu: nur „gibt es nicht“ (404) ist leer, jeder andere Fehler lässt die Berechnung scheitern, sie wird später wiederholt
+  - Alter Fall Moltkestraße (Köln, 01.12.) kam zurück: Die Autofahrt am 6.12. zeichnete die Kuli-Linie weiter, und ein Stummel, der an der Kuli-Linie endet, galt nicht mehr als Stummel (Regel vom 05.12., Egelspfad). Neu (2 Tests): Für eine von zwei Fahrbahnen gilt das nur, wenn die Kuli-Linie vom selben Weg stammt. Sonst wird das Stück blau statt gelb gezeichnet (mit der anderen Fahrbahn daneben), damit die Kuli-Linie bis zur Kreuzung reicht und keine Lücke bleibt
+  - Neu: Ein einzelnes Stück Kuli-Linie unter 50 m, das an keinem Ende etwas Gezeichnetes berührt, wird nicht gezeichnet (Grottenau: die Fahrt auf der Wiesenthalstraße kurz auf die Parallelstraße gelegt, 2 Tests)
+- Prüffall Gut Clarenhof geändert: Seit dem Spaziergang am 06.12. sind die Wege dort wirklich gelaufen. Geprüft wird jetzt nur noch: keine kurzen losen Schnipsel
+- Prüffälle: 2 neue (scheiterten mit dem alten Stand), alle 30 bestehen. Wege durchgehend gezeichnet (ohne die lange Fahrt): 36 von 75, vorher 35
+- Oberflächentest Zeitreise rechnete die Tage in UTC, die App in deutscher Zeit: scheiterte zwischen 0 und 1 Uhr. Rechnet jetzt im Browser
+- Offen, bei Michi nachgefragt: Bild Innenstadt (Kreis ohne Linie), Isarstraße (gelber Gehweg neben der Isarstraße) und die blauen Stummel an Bahnhofstraße/Vöttinger Straße
+- Abgleich-Version 29
+
 ## 05.12.2026: Belastungstest; Auto-Erkennung stabiler; Overland-Akku
 - Michi: „So aufbauen, dass es in Zukunft richtig stabil läuft, sämtliche Tests machen, prüfen, ob der Ansatz der richtige ist“; Overland braucht zu viel Akku
 - Neu: Belastungstest `apps/web/src/werkzeuge/robust.ts`. Er verschlechtert Michis echte Punkte absichtlich (weniger Punkte, fehlende Punkte, GPS-Rauschen, Funklöcher) und vergleicht mit dem vollen Stand: wie viel des Gelaufenen noch gefunden wird (Treffer), was neu und vielleicht falsch ist (Zusatz), wie viele Wege durchgehend sind

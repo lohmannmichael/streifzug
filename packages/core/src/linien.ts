@@ -82,7 +82,13 @@ function nachbarSuche(liste: readonly Piece[], bezugLat: number, winkelGrad: num
   };
 }
 
-export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[], optionen: Partial<LinienAbstaende> = {}): { gelb: Piece[]; rot: Piece[] } {
+/**
+ * `zusammen(gelb, rot)`: the yellow and the pen line piece come from the same way (Michi,
+ * 11.12.2026). A stub of one carriageway of two that ends at the pen line joins it only then
+ * (walked to the car); a pen line drawn later by another ride does not make it a line (it stayed
+ * hidden before). Any other yellow piece at the pen line joins it always (Egelspfad).
+ */
+export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[], optionen: Partial<LinienAbstaende> = {}, zusammen?: (gelb: Piece, rot: Piece) => boolean): { gelb: Piece[]; rot: Piece[] } {
   const o = { ...LINIEN_STANDARD, ...optionen };
   const erster = gelb[0] ?? rot[0];
   if (!erster) return { gelb: [], rot: [] };
@@ -98,7 +104,8 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
     if (p.kind === "street" && p.weight < 1) return !strassen(p, MAX_GAP_M.major, (q, seite) => q.weight < 1 && seite > 0);
     return true;
   });
-  const ohneStummel = stummelWeg(gezeigt, lat, o.stummelM, o.wegM, rot);
+  const zumKuli = new Set<string>();
+  const ohneStummel = stummelWeg(gezeigt, lat, o.stummelM, o.wegM, rot, zusammen, zumKuli);
   // Both carriageways yellow (Michi, 29.11.2026: "in beide Richtungen markieren"). Stubs are still
   // found with one carriageway, so links over to the other one stay hidden; then the other
   // carriageway is drawn too.
@@ -119,7 +126,50 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
   }));
   const alle = [...ohneStummel, ...zweite, ...quer];
   const gelbe = nachbarSuche(alle, lat, o.winkelGrad);
-  return { gelb: alle, rot: rot.filter((p) => !gelbe(p, o.rotM, () => true)) };
+  const drinAlle = new Set(alle.map((p) => p.id));
+  const kuliErste = gezeigt.filter((p) => zumKuli.has(p.id) && !drinAlle.has(p.id));
+  // The other carriageway beside it too (it is drawn only beside a yellow first one).
+  const nebenKuli = nachbarSuche(kuliErste, lat, o.winkelGrad);
+  const kuliDazu = [...kuliErste, ...gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id) && !drinAlle.has(p.id) && nebenKuli(p, MAX_GAP_M.major, () => true))];
+  return { gelb: alle, rot: ohneKuliSchnipsel(alle, [...rot.filter((p) => !gelbe(p, o.rotM, () => true)), ...kuliDazu], lat) };
+}
+
+/**
+ * A bit of pen line on its own, touching nothing drawn at either end, shorter than this is not
+ * drawn (Michi, 11.12.2026, Freising: a car ride on the Wiesenthalstraße matched onto the parallel
+ * Grottenau for a moment; it stayed as a lone blue dash).
+ */
+const KULI_ALLEIN_M = 50;
+
+function ohneKuliSchnipsel(gelb: readonly Piece[], rot: readonly Piece[], lat: number): Piece[] {
+  if (rot.length === 0) return [];
+  const suche = nachbarSuche([...gelb, ...rot], lat, 180);
+  const nr = new Map(rot.map((p, i) => [p.id, i]));
+  const eltern = rot.map((_, i) => i);
+  const wurzel = (i: number): number => {
+    while (eltern[i] !== i) i = eltern[i] = eltern[eltern[i]!]!;
+    return i;
+  };
+  const angebunden = new Set<number>();
+  rot.forEach((p, i) => {
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      const punkt: Piece = { id: "", kind: "path", weight: 1, lengthM: 0, coords: [c, c], mid: c };
+      suche(punkt, 3, (q) => {
+        const j = nr.get(q.id);
+        if (j === undefined) angebunden.add(i);
+        else if (j !== i) eltern[wurzel(i)] = wurzel(j);
+        return false;
+      });
+    }
+  });
+  const laenge = new Map<number, number>();
+  const fest = new Set<number>();
+  rot.forEach((p, i) => {
+    const w = wurzel(i);
+    laenge.set(w, (laenge.get(w) ?? 0) + p.lengthM);
+    if (angebunden.has(i)) fest.add(w);
+  });
+  return rot.filter((_, i) => fest.has(wurzel(i)) || (laenge.get(wurzel(i)) ?? 0) >= KULI_ALLEIN_M);
 }
 
 /** A bit of path on its own shorter than this is not drawn. */
@@ -158,7 +208,7 @@ const GLEICH_M = 2;
  *   twice `maxM` long).
  * A short piece on its own (park path) and a short straight link between two lines stay.
  */
-function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, naheM: number, rot: readonly Piece[] = []): Piece[] {
+function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, naheM: number, rot: readonly Piece[] = [], zusammen?: (gelb: Piece, rot: Piece) => boolean, zumKuli?: Set<string>): Piece[] {
   if (liste.length < 2) return [...liste];
   const mx = M_LAT * Math.cos((bezugLat * Math.PI) / 180);
   const xy = (p: LonLat): XY => [p[0] * mx, p[1] * M_LAT];
@@ -186,19 +236,23 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
   const suche = nachbarSuche(liste, bezugLat, 180);
 
   // Ends of the pen line pieces (grid of 2 m cells).
-  const kuliEnden = new Map<string, XY[]>();
+  const kuliEnden = new Map<string, { q: XY; p: Piece }[]>();
   for (const p of rot)
     for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
       const q = xy(c);
       const k = `${Math.floor(q[0] / GLEICH_M)}:${Math.floor(q[1] / GLEICH_M)}`;
-      (kuliEnden.get(k) ?? kuliEnden.set(k, []).get(k)!).push(q);
+      (kuliEnden.get(k) ?? kuliEnden.set(k, []).get(k)!).push({ q, p });
     }
-  const anKuli = (k: number): boolean => {
+  // Only for one carriageway of two (the stub at a wide junction; Moltkestraße, 01.12. and 11.12.).
+  const halb = (kette: readonly number[]) => kette.every((i) => liste[i]!.kind === "street" && liste[i]!.weight < 1);
+  const anKuli = (k: number, kette: readonly number[], egal = false): boolean => {
     const q = punkte[k]!;
     const cx = Math.floor(q[0] / GLEICH_M);
     const cy = Math.floor(q[1] / GLEICH_M);
     for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++) for (const e of kuliEnden.get(`${cx + dx}:${cy + dy}`) ?? []) if (Math.hypot(e[0] - q[0], e[1] - q[1]) < GLEICH_M) return true;
+      for (let dy = -1; dy <= 1; dy++)
+        for (const e of kuliEnden.get(`${cx + dx}:${cy + dy}`) ?? [])
+          if (Math.hypot(e.q[0] - q[0], e.q[1] - q[1]) < GLEICH_M && (egal || !zusammen || !halb(kette) || kette.some((i) => zusammen(liste[i]!, e.p)))) return true;
     return false;
   };
   const weg = new Set<number>();
@@ -247,7 +301,7 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
     // Attached: three or more pieces meet, or the end lies on another drawn piece between its ends.
     // An end at the pen line is joined too (Michi, 05.12.2026: a walked bit between a yellow
     // street and a car ride vanished as a "stub", the line had a gap).
-    const kreuzung = (k: number) => grad(k) >= 3 || (grad(k) === 1 && (nahe(k, GLEICH_M) || anKuli(k)));
+    const kreuzung = (k: number) => grad(k) >= 3 || (grad(k) === 1 && (nahe(k, GLEICH_M) || anKuli(k, kette)));
     const kreuzungen = (kreuzung(r0) ? 1 : 0) + (kreuzung(r1) ? 1 : 0);
     const lose = [r0, r1].filter((k) => !kreuzung(k));
     // A loose end at something hidden may reach twice as far (a link over to the other carriageway).
@@ -259,7 +313,11 @@ function stummelWeg(liste: readonly Piece[], bezugLat: number, maxM: number, nah
     // down to the other carriageway): ends at most maxM apart and the way between clearly longer.
     const abstand = Math.hypot(punkte[r0]![0] - punkte[r1]![0], punkte[r0]![1] - punkte[r1]![1]);
     const schlaufe = kreuzungen === 2 && r0 !== r1 && abstand <= maxM && laenge >= 1.5 * abstand;
-    if (stummel || schlaufe || (kreuzungen === 2 && r0 === r1)) for (const i of kette) weg.add(i);
+    if (stummel || schlaufe || (kreuzungen === 2 && r0 === r1)) {
+      for (const i of kette) weg.add(i);
+      // Ends at a pen line from another way: drawn as pen line instead (no gap before the junction).
+      if (zumKuli && zusammen && halb(kette) && [r0, r1].some((k) => grad(k) === 1 && anKuli(k, kette, true))) for (const i of kette) zumKuli.add(liste[i]!.id);
+    }
   }
   return liste.filter((_, i) => !weg.has(i));
 }
@@ -277,15 +335,23 @@ function seitlich(p: XY, a: XY, b: XY): number | null {
 
 /**
  * Two carriageways of one street (Michi, 22.11.2026): walking along one of them counts the other
- * too, whichever side. Returns the unseen carriageway pieces lying beside a seen one.
+ * too, whichever side. Returns the unseen carriageway pieces lying beside a seen one. With `name`,
+ * only of the same street: two streets that run side by side for a while (Michi, 11.12.2026,
+ * Freising: Moltkestraße and Grottenau beside the Wiesenthalstraße) are not one street's two sides.
+ * Unnamed pieces still count.
  */
-export function fahrbahnenErgaenzen(kandidaten: readonly Piece[], gesehen: ReadonlySet<string>, optionen: Partial<LinienAbstaende> = {}): Set<string> {
+export function fahrbahnenErgaenzen(kandidaten: readonly Piece[], gesehen: ReadonlySet<string>, optionen: Partial<LinienAbstaende> = {}, name?: (p: Piece) => string | null): Set<string> {
   const o = { ...LINIEN_STANDARD, ...optionen };
   const halbe = kandidaten.filter((p) => p.kind === "street" && p.weight < 1);
   const dazu = new Set<string>();
   const erster = halbe[0];
   if (!erster) return dazu;
   const suche = nachbarSuche(halbe.filter((p) => gesehen.has(p.id)), erster.mid[1], o.winkelGrad);
-  for (const p of halbe) if (!gesehen.has(p.id) && suche(p, MAX_GAP_M.major, () => true)) dazu.add(p.id);
+  const gleich = (p: Piece, q: Piece) => {
+    const a = name?.(p);
+    const b = name?.(q);
+    return !a || !b || a === b;
+  };
+  for (const p of halbe) if (!gesehen.has(p.id) && suche(p, MAX_GAP_M.major, (q) => gleich(p, q))) dazu.add(p.id);
   return dazu;
 }

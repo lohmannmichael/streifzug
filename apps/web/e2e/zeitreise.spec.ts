@@ -21,19 +21,25 @@ test("Zeitreise (F3): Schieber zurück zeigt weniger Gelb und eine kleinere Zahl
   await expect(leiste).toBeVisible();
   const schieber = page.getByRole("slider", { name: "Tag der Zeitreise" });
   // First point: 40 days and 10 hours ago; counted in calendar days (one more before 10 am).
-  const erster = Date.now() - (40 * 1440 + 600) * 60_000;
-  const tage = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(erster).setHours(0, 0, 0, 0)) / 86_400_000);
+  // In the browser's time zone (Europe/Berlin), not this machine's: near midnight they differ by a day.
+  const tage = await page.evaluate(() => {
+    const erster = Date.now() - (40 * 1440 + 600) * 60_000;
+    return Math.round((new Date().setHours(0, 0, 0, 0) - new Date(erster).setHours(0, 0, 0, 0)) / 86_400_000);
+  });
   // The first yellow comes a few minutes after the first point: near midnight one day later.
   const max = Number(await schieber.getAttribute("max"));
   expect([tage, tage - 1]).toContain(max);
-  const ersterTag0 = new Date();
-  ersterTag0.setHours(12, 0, 0, 0);
-  ersterTag0.setDate(ersterTag0.getDate() - max);
+  const ersterTagText = await page.evaluate((max) => {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - max);
+    return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" }).format(d);
+  }, max);
   await expect(leiste.locator(".prozent")).toHaveAttribute("aria-label", "9,7 Prozent");
 
   // Back to the first day: only the first walk is yellow.
   await schieber.fill("0");
-  await expect(leiste.locator(".ober")).toHaveText(new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" }).format(ersterTag0));
+  await expect(leiste.locator(".ober")).toHaveText(ersterTagText);
   const ersterTag = await leiste.locator(".prozent").getAttribute("aria-label");
   expect(Number(ersterTag!.replace(" Prozent", "").replace(",", "."))).toBeLessThan(9.7);
   await expect.poll(() => gelbePixel(page, UEBER_DEM_BLATT)).toBeLessThan(heute * 0.9);

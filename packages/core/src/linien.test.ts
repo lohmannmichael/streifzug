@@ -54,8 +54,8 @@ describe("eineLinieJeStrasse", () => {
   });
 
   it("draws no red pen line right beside yellow", () => {
-    const r = eineLinieJeStrasse([stueck("gelb", 0)], [stueck("rot-daneben", 8, "drive"), stueck("rot-woanders", 80, "drive")]);
-    expect(ids(r.rot)).toEqual(["rot-woanders"]);
+    const r = eineLinieJeStrasse([stueck("gelb", 0)], [stueck("rot-daneben", 8, "drive"), stueck("rot-woanders", 80, "drive"), stueck("rot-woanders2", 80, "drive", 1, 25)]);
+    expect(ids(r.rot)).toEqual(["rot-woanders", "rot-woanders2"]);
   });
 
   it("only leaves out what is drawn; the input stays as it is", () => {
@@ -69,6 +69,16 @@ describe("fahrbahnenErgaenzen", () => {
   it("counts the other carriageway when one was walked (Aachener Straße with tram in between)", () => {
     const alle = [stueck("nord", 15, "street", 0.5), stueck("sued", -15, "street", 0.5)];
     expect([...fahrbahnenErgaenzen(alle, new Set(["nord"]))]).toEqual(["sued"]);
+  });
+
+  it("not a street with another name running beside it (Michi, 11.12.2026, Freising: Moltkestraße next to the Wiesenthalstraße)", () => {
+    const alle = [stueck("wiesenthal", 10, "street", 0.5), stueck("moltke", -10, "street", 0.5), stueck("ohne-name", -10, "street", 0.5, 25)];
+    const namen: Record<string, string | null> = { wiesenthal: "Wiesenthalstraße", moltke: "Moltkestraße", "ohne-name": null };
+    const gesehen = new Set(["wiesenthal", "w2"]);
+    alle.push(stueck("w2", 10, "street", 0.5, 25));
+    namen.w2 = "Wiesenthalstraße";
+    expect([...fahrbahnenErgaenzen(alle, gesehen, {}, (p) => namen[p.id] ?? null)]).toEqual(["ohne-name"]);
+    expect([...fahrbahnenErgaenzen(alle, gesehen, {}, (p) => (p.id === "moltke" ? "Wiesenthalstraße" : namen[p.id] ?? null))].sort()).toEqual(["moltke", "ohne-name"]);
   });
 
   it("does not add a separate street next to it, nor a single street", () => {
@@ -208,6 +218,39 @@ describe("eineLinieJeStrasse: Gelb und Kuli schließen aneinander an (Michi, 05.
     const r = eineLinieJeStrasse([...hauptstrasse(), kurz], rot);
     expect(ids(r.gelb)).toContain("kurz");
     expect(ids(r.rot)).toEqual(["r1", "r2"]);
+  });
+
+  it("but a stub of one carriageway not when the pen line comes from another, later way (Michi, 11.12.2026: Moltkestraße)", () => {
+    const kurz = linie("kurz", [50, 0], [50, 16], "street", 0.5);
+    const rot = [linie("r1", [50, 16], [50, 40], "street", 0.5), linie("r2", [50, 40], [50, 65], "street", 0.5)];
+    const weg = (p: { id: string }) => (p.id.startsWith("r") ? 2 : 1);
+    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, (g, k) => weg(g) === weg(k)).gelb)).not.toContain("kurz");
+    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, () => true).gelb)).toContain("kurz");
+  });
+
+  it("draws that stub as pen line instead, so the pen line reaches the junction without a gap", () => {
+    const kurz = linie("kurz", [50, 0], [50, 16], "street", 0.5);
+    const rot = [linie("r1", [50, 16], [50, 40], "street", 0.5), linie("r2", [50, 40], [50, 65], "street", 0.5)];
+    const weg = (p: { id: string }) => (p.id.startsWith("r") ? 2 : 1);
+    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, (g, k) => weg(g) === weg(k)).rot)).toContain("kurz");
+    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, () => true).rot)).not.toContain("kurz");
+    // The other carriageway's stub beside it as well.
+    const gegen = linie("gegen", [62, 0], [62, 16], "street", 0.5);
+    const gegenRot = [linie("g1", [62, 16], [62, 40], "street", 0.5)];
+    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz, gegen], [...rot, ...gegenRot], {}, (g, k) => weg(g) === weg(k)).rot)).toEqual(expect.arrayContaining(["kurz", "gegen"]));
+  });
+});
+
+describe("eineLinieJeStrasse: einzelne Kuli-Schnipsel (Michi, 11.12.2026: Grottenau in Freising)", () => {
+  it("leaves out a short pen line bit that touches nothing drawn", () => {
+    const schnipsel = linie("schnipsel", [50, 60], [50, 84]);
+    expect(ids(eineLinieJeStrasse(hauptstrasse(), [schnipsel]).rot)).not.toContain("schnipsel");
+  });
+
+  it("keeps a short pen line bit at a yellow line, and a longer one on its own", () => {
+    const dran = linie("dran", [50, 0], [50, 24]);
+    const lang = [linie("l1", [50, 60], [50, 90]), linie("l2", [50, 90], [50, 120])];
+    expect(ids(eineLinieJeStrasse(hauptstrasse(), [dran, ...lang]).rot)).toEqual(expect.arrayContaining(["dran", "l1", "l2"]));
   });
 });
 
