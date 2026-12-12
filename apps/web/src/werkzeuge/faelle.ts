@@ -56,6 +56,38 @@ const keinKuli = (punkt: LonLat, m = 8): Pruefung => (plan) => {
   const da = nah(plan.rot, punkt, m);
   return da.length ? `Kuli: ${da.map((p) => p.id).join(", ")}` : null;
 };
+/** Distance from p to the line, only where p lies beside it (not in front or behind). */
+const seitlichM = (p: LonLat, linie: readonly LonLat[]): number | null => {
+  const kx = 111_195 * Math.cos((p[1] * Math.PI) / 180);
+  let best: number | null = null;
+  for (let i = 1; i < linie.length; i++) {
+    const [ax, ay] = [linie[i - 1]![0] * kx, linie[i - 1]![1] * 111_195];
+    const [bx, by] = [linie[i]![0] * kx, linie[i]![1] * 111_195];
+    const [px, py] = [p[0] * kx, p[1] * 111_195];
+    const l2 = (bx - ax) ** 2 + (by - ay) ** 2;
+    if (l2 === 0) continue;
+    const t = ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l2;
+    if (t < 0 || t > 1) continue;
+    const d = Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay)));
+    if (best === null || d < best) best = d;
+  }
+  return best;
+};
+/** One pen line per street near the point: no two pen line pieces side by side (2–30 m apart, parallel). */
+const eineKuliLinie = (punkt: LonLat, m = 40): Pruefung => (plan) => {
+  const da = nah(plan.rot, punkt, m);
+  const richtung = (p: Piece) => Math.atan2(p.coords.at(-1)![1] - p.coords[0]![1], (p.coords.at(-1)![0] - p.coords[0]![0]) * Math.cos((p.mid[1] * Math.PI) / 180));
+  const paare: string[] = [];
+  for (const a of da)
+    for (const b of da) {
+      if (a.id >= b.id) continue;
+      let w = Math.abs(richtung(a) - richtung(b)) % Math.PI;
+      w = Math.min(w, Math.PI - w);
+      const abstand = seitlichM(a.mid, b.coords);
+      if (w < (25 * Math.PI) / 180 && abstand !== null && abstand > 2 && abstand <= 30) paare.push(`${a.id}|${b.id}`);
+    }
+  return paare.length ? `doppelt: ${paare.slice(0, 3).join(", ")}` : null;
+};
 /** Names of drawn and counted pieces, worked out once per plan. */
 const namenCache = new WeakMap<Plan, Map<string, string | null>>();
 async function namen(plan: Plan): Promise<Map<string, string | null>> {
@@ -216,6 +248,7 @@ export const FAELLE: Fall[] = [
   { gemeldet: "05.12. Autofahrt Weiden-Nord", was: "Strecke vom 2.12. (15:09–15:21) durchgehend gezeichnet, ohne Lücken an den Ecken", pruefen: durchgehend("2026-12-02T14:09:00Z", "2026-12-02T14:21:20Z") },
   { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
   { gemeldet: "11.12. Freising, Alte Poststraße", was: "gelb vom Übernachten bis zum ersten Punkt am Morgen (Brücke über Nacht)", pruefen: alle(gezeichnet([11.75467, 48.4055]), gezeichnet([11.75549, 48.40583])) },
+  { gemeldet: "12.12. Freising, Doppellinien", was: "eine Kuli-Linie je Straße: Bahnhofstraße und Landshuter Straße ohne Radweg daneben, Isarstraße nur eine Fahrbahn", pruefen: alle(eineKuliLinie([11.7431, 48.398]), eineKuliLinie([11.7551, 48.405]), eineKuliLinie([11.7505, 48.4019])) },
   { gemeldet: "11.12. Freising, Wiesenthalstraße", was: "keine Stummel in Grottenau und Moltkestraße (keine zweite Fahrbahn)", pruefen: alle(nichtGezeichnet([11.75877, 48.40822], 3), nichtGezeichnet([11.75975, 48.40933], 3)) },
 ];
 

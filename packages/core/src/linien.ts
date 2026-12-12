@@ -131,7 +131,64 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
   // The other carriageway beside it too (it is drawn only beside a yellow first one).
   const nebenKuli = nachbarSuche(kuliErste, lat, o.winkelGrad);
   const kuliDazu = [...kuliErste, ...gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id) && !drinAlle.has(p.id) && nebenKuli(p, MAX_GAP_M.major, () => true))];
-  return { gelb: alle, rot: ohneKuliSchnipsel(alle, [...rot.filter((p) => !gelbe(p, o.rotM, () => true)), ...kuliDazu], lat) };
+  const rotDa = [...rot.filter((p) => !gelbe(p, o.rotM, () => true)), ...kuliDazu];
+  return { gelb: alle, rot: ohneKuliSchnipsel(alle, eineKuliLinie(rotDa, lat, o), lat) };
+}
+
+/**
+ * One pen line per street (Michi, 12.12.2026, Freising: "die Doppellinien sind doof"): of two
+ * carriageways only the northern (western) one, and no path beside a pen line street (a car ride
+ * matched onto the cycleway beside the road). Yellow keeps both carriageways (29.11.2026).
+ */
+function eineKuliLinie(rot: readonly Piece[], lat: number, o: LinienAbstaende): Piece[] {
+  const strassen = nachbarSuche(rot.filter((p) => p.kind !== "path"), lat, o.winkelGrad);
+  const halb = (p: Piece) => p.kind !== "path" && p.weight < 1;
+  const daneben = (p: Piece) =>
+    p.kind === "path" ? strassen(p, o.wegM, () => true) : halb(p) && strassen(p, MAX_GAP_M.major, (q, seite) => q.weight < 1 && seite > 0);
+  const kand = rot.filter(daneben);
+  if (kand.length === 0) return [...rot];
+  // Joined runs of such pieces; a run is left out only as a whole and only if no piece of the same
+  // sort continues it at an end (there the line moves over to this side: leaving it out cut the line).
+  const mx = M_LAT * Math.cos((lat * Math.PI) / 180);
+  const zelle = (c: LonLat) => `${Math.floor((c[0] * mx) / GLEICH_M)}:${Math.floor((c[1] * M_LAT) / GLEICH_M)}`;
+  const anEnde = new Map<string, Piece[]>();
+  for (const p of rot)
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      const z = zelle(c);
+      (anEnde.get(z) ?? anEnde.set(z, []).get(z)!).push(p);
+    }
+  const umEnde = (c: LonLat) => {
+    const [x, y] = zelle(c).split(":").map(Number) as [number, number];
+    const r: Piece[] = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const q of anEnde.get(`${x + dx}:${y + dy}`) ?? []) if (Math.hypot((q.coords[0]![0] - c[0]) * mx, (q.coords[0]![1] - c[1]) * M_LAT) < GLEICH_M || Math.hypot((q.coords[q.coords.length - 1]![0] - c[0]) * mx, (q.coords[q.coords.length - 1]![1] - c[1]) * M_LAT) < GLEICH_M) r.push(q);
+    return r;
+  };
+  const inKand = new Set(kand.map((p) => p.id));
+  const nr = new Map(kand.map((p, i) => [p.id, i]));
+  const eltern = kand.map((_, i) => i);
+  const wurzel = (i: number): number => {
+    while (eltern[i] !== i) i = eltern[i] = eltern[eltern[i]!]!;
+    return i;
+  };
+  const richtung = (p: Piece) => Math.atan2((p.coords[p.coords.length - 1]![1] - p.coords[0]![1]) * M_LAT, (p.coords[p.coords.length - 1]![0] - p.coords[0]![0]) * mx);
+  const parallel = (p: Piece, q: Piece) => {
+    let w = Math.abs(richtung(p) - richtung(q)) % Math.PI;
+    w = Math.min(w, Math.PI - w);
+    return (w * 180) / Math.PI <= o.winkelGrad;
+  };
+  const gleicheArt = (p: Piece, q: Piece) => (p.kind === "path" ? q.kind === "path" : halb(q));
+  const weiter = new Set<number>();
+  kand.forEach((p, i) => {
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!])
+      for (const q of umEnde(c)) {
+        if (q.id === p.id) continue;
+        if (inKand.has(q.id)) eltern[wurzel(i)] = wurzel(nr.get(q.id)!);
+        else if (gleicheArt(p, q) && parallel(p, q)) weiter.add(i);
+      }
+  });
+  const bleibt = new Set([...weiter].map(wurzel));
+  const weg = new Set(kand.filter((_, i) => !bleibt.has(wurzel(i))).map((p) => p.id));
+  return rot.filter((p) => !weg.has(p.id));
 }
 
 /**

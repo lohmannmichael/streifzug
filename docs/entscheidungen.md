@@ -1,5 +1,13 @@
 # Entscheidungen
 
+## 12.12.2026: Eine Kuli-Linie je Straße (Freising)
+- Michi: „Die Doppellinien sind doof“ (Bahnhofstraße, Landshuter Straße, Isarstraße), „der Gehweg da stört“ (Isarstraße). Innenstadt: Die Punkte hatte Overland noch nicht gesendet, kein Fehler
+- Ursache: Autofahrten wurden auf beide Fahrbahnen und auf den Rad-/Gehweg daneben gelegt, alles blau
+- Neu (`eineKuliLinie`, 4 Tests): Bei der Kuli-Linie bleibt von zwei Fahrbahnen nur die nördliche (westliche), und ein Weg direkt neben einer blauen Straße fällt weg. Ein solches Stück fällt nur als ganzes Stück weg und nur, wenn die Linie an seinem Ende nicht auf dieser Seite weitergeht (sonst entstand eine Lücke). Gelb bleibt auf beiden Fahrbahnen (Wunsch vom 29.11.)
+- Der gelbe Gehweg an der Isarstraße kam von der Pausen-Brücke über den Gehweg; seit 11.12. zählt dort die Straße
+- Prüffall „Doppellinien“ (scheiterte mit dem alten Stand), alle 31 bestehen, durchgehend 36 von 77 wie vorher
+- Nur Zeichnen, keine neue Abgleich-Version
+
 ## 11.12.2026: Freising-Reise (Bilder vom 11.12.)
 - Michi schickte Bilder ohne Text von der Fahrt nach Freising (10.12.) und aus Freising. Mit seinen Punkten nachgestellt (nur lesend):
   - **Alte Poststraße blau statt gelb** (zwischen Ferienwohnung und Wiesenthalstraße): Morgens wachte Overland erst gut 250 m nach dem Losgehen auf. Die Pausen-Brücke galt nur bis 3 Stunden Pause. Neu: über eine Nacht (2 Uhr liegt in der Pause) bis 20 Stunden, tagsüber weiter bis 3 Stunden (`BRUECKE_MAX_MS`; eine Brücke über jede lange Pause zeichnete in Köln einen Zipfel nach einem Bürotag, 3 Tests). Damit die Brücke den Weg findet: Sie sucht unter mehr Knoten am Startpunkt (der Abendpunkt lag im Hof), zieht Straßen leicht den Gehwegen vor, und ein Gehweg direkt neben der Straße gilt nicht als „zweiter möglicher Weg“. Läuft die Brücke doch auf dem Gehweg, zählt die Straße daneben (`strassenNebenGehwegen`, 3 Tests)

@@ -234,10 +234,37 @@ describe("eineLinieJeStrasse: Gelb und Kuli schließen aneinander an (Michi, 05.
     const weg = (p: { id: string }) => (p.id.startsWith("r") ? 2 : 1);
     expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, (g, k) => weg(g) === weg(k)).rot)).toContain("kurz");
     expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz], rot, {}, () => true).rot)).not.toContain("kurz");
-    // The other carriageway's stub beside it as well.
+    // With the other carriageway beside it: one pen line (the western one), reaching the junction.
     const gegen = linie("gegen", [62, 0], [62, 16], "street", 0.5);
     const gegenRot = [linie("g1", [62, 16], [62, 40], "street", 0.5)];
-    expect(ids(eineLinieJeStrasse([...hauptstrasse(), kurz, gegen], [...rot, ...gegenRot], {}, (g, k) => weg(g) === weg(k)).rot)).toEqual(expect.arrayContaining(["kurz", "gegen"]));
+    const r = ids(eineLinieJeStrasse([...hauptstrasse(), kurz, gegen], [...rot, ...gegenRot], {}, (g, k) => weg(g) === weg(k)).rot);
+    expect(r).toContain("kurz");
+    expect(r).not.toContain("gegen");
+    expect(r).not.toContain("g1");
+  });
+});
+
+describe("eineLinieJeStrasse: eine Kuli-Linie je Straße (Michi, 12.12.2026: Doppellinien in Freising)", () => {
+  const nord = [0, 25, 50, 75].map((x) => stueck(`n${x}`, 12, "street", 0.5, x));
+  const sued = [0, 25, 50, 75].map((x) => stueck(`s${x}`, -12, "street", 0.5, x));
+
+  it("draws only one of two driven carriageways", () => {
+    expect(ids(eineLinieJeStrasse([], [...nord, ...sued]).rot)).toEqual(ids(nord));
+  });
+
+  it("draws no driven path beside a driven street (cycleway beside the road)", () => {
+    const radweg = [0, 25, 50, 75].map((x) => stueck(`rad${x}`, 8, "path", 1, x));
+    const strasse = [0, 25, 50, 75].map((x) => stueck(`str${x}`, 0, "street", 1, x));
+    expect(ids(eineLinieJeStrasse([], [...strasse, ...radweg]).rot)).toEqual(ids(strasse));
+  });
+
+  it("keeps the other carriageway where the line moves over to it (no gap)", () => {
+    const weiterSued = [100, 125].map((x) => stueck(`s${x}`, -12, "street", 0.5, x));
+    expect(ids(eineLinieJeStrasse([], [...nord, ...sued, ...weiterSued]).rot)).toEqual(ids([...nord, ...sued, ...weiterSued]));
+  });
+
+  it("keeps yellow on both carriageways", () => {
+    expect(ids(eineLinieJeStrasse([...nord, ...sued], []).gelb)).toEqual(ids([...nord, ...sued]));
   });
 });
 
