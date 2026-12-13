@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LonLat } from "./geo";
 import { mProGradLon } from "./nachzeichnen";
 import type { Piece } from "./pieces";
-import { nebenAutobahn, nebenwegeOhneRoute, routeAbgleich } from "./routen";
+import { abseitsDerRoute, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich } from "./routen";
 import type { Fix } from "./track";
 
 const LAT = 50.94;
@@ -93,6 +93,75 @@ describe("nebenAutobahn (Michi, 30.11.2026: Goldammerweg neben der Auffahrt zur 
   it("keeps a crossing street, and streets when no motorway was driven", () => {
     expect(nebenAutobahn([...auffahrt, ...quer], ids([...auffahrt, ...quer])).size).toBe(0);
     expect(nebenAutobahn([...auffahrt, ...wohn], ids(wohn)).size).toBe(0);
+  });
+});
+
+describe("routeAbgleich ohne Umkehr (Michi, 13.12.2026: Abstecher auf Auffahrten)", () => {
+  // A motorway east along y = 0; a ramp branches off at x = 200 to the north-east.
+  const autobahn = strasse("A", [0, 0], [400, 0]);
+  const rampe = strasse("R", [200, 0], [240, 30]);
+  const fahrt = [0, 100, 225, 300, 400].map((x, i) => {
+    const [lon, lat] = x === 225 ? pt(228, 22) : pt(x, 0);
+    return { t: i * 4000, lon, lat, acc: 5 } as Fix;
+  });
+
+  it("a car ride does not drive up the ramp and straight back for a point lying near it", () => {
+    const r = routeAbgleich([...autobahn, ...rampe], fahrt, { mitAutobahn: true, ohneUmkehr: true, sigmaM: 5 });
+    expect([...r].filter((id) => id.startsWith("R"))).toEqual([]);
+    expect([...autobahn].every((p) => r.has(p.id))).toBe(true);
+  });
+
+  it("without the option the detour stays (walking into a dead end and back is real)", () => {
+    const r = routeAbgleich([...autobahn, ...rampe], fahrt, { mitAutobahn: true, sigmaM: 5 });
+    expect([...r].some((id) => id.startsWith("R"))).toBe(true);
+  });
+});
+
+describe("routeAbgleich: Wege zählen für Autos dreifach (Michi, 13.12.2026: Radweg neben der Isarstraße blau)", () => {
+  const strasseA = strasse("S", [0, 0], [400, 0]);
+  const radweg = strasse("W", [0, 8], [400, 8]).map((p) => ({ ...p, kind: "path" as const }));
+  // Points nearer the cycleway than the street.
+  const fahrt = [0, 100, 200, 300, 400].map((x, i) => {
+    const [lon, lat] = pt(x, 7);
+    return { t: i * 6000, lon, lat, acc: 5 } as Fix;
+  });
+
+  it("a car ride follows the street, not the cycleway beside it", () => {
+    const r = routeAbgleich([...strasseA, ...radweg], fahrt, { pfadFaktor: 3 });
+    expect([...r].some((id) => id.startsWith("W"))).toBe(false);
+    expect([...r].filter((id) => id.startsWith("S")).length).toBeGreaterThan(10);
+  });
+
+  it("without the option it takes the cycleway (walking and cycling)", () => {
+    const r = routeAbgleich([...strasseA, ...radweg], fahrt);
+    expect([...r].some((id) => id.startsWith("W"))).toBe(true);
+  });
+});
+
+describe("abseitsDerRoute (Michi, 13.12.2026: Stummel an Autobahnkreuzen, Freising–München)", () => {
+  const autobahn = strasse("A", [0, 0], [400, 0]).map((p) => ({ ...p, kind: "drive" as const }));
+  const gegen = strasse("G", [0, 30], [400, 30]).map((p) => ({ ...p, kind: "drive" as const }));
+  const bruecke = strasse("B", [200, -50], [200, 50]);
+  const rampe = strasse("R", [250, 0], [280, 40]).map((p) => ({ ...p, kind: "drive" as const }));
+  const weit = strasse("W", [0, 300], [400, 300]);
+  const ids = (l: Piece[]) => new Set(l.map((p) => p.id));
+  const alle = [...autobahn, ...gegen, ...bruecke, ...rampe, ...weit];
+
+  it("takes out the other carriageway, a crossing bridge and the start of a ramp near the route", () => {
+    const raus = abseitsDerRoute(alle, ids(alle), ids(autobahn));
+    expect(raus).toEqual(ids([...gegen, ...bruecke, ...rampe]));
+  });
+
+  it("keeps pieces that join two parts of the line (the route took the lane beside them)", () => {
+    const luecke = autobahn.filter((p) => p.id === "A7" || p.id === "A8");
+    const ohne = ids(autobahn.filter((p) => !luecke.includes(p)));
+    expect(abseitsDerRoute(alle, ids(alle), ohne).has("A7")).toBe(false);
+    expect(abseitsDerRoute(alle, ids(alle), ohne).has("A8")).toBe(false);
+  });
+
+  it("keeps what is far from the route (the route broke off there) and everything without a route", () => {
+    expect(abseitsDerRoute(alle, ids(alle), ids(autobahn)).has("W0")).toBe(false);
+    expect(abseitsDerRoute(alle, ids(alle), new Set()).size).toBe(0);
   });
 });
 

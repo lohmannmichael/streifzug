@@ -132,7 +132,51 @@ export function eineLinieJeStrasse(gelb: readonly Piece[], rot: readonly Piece[]
   const nebenKuli = nachbarSuche(kuliErste, lat, o.winkelGrad);
   const kuliDazu = [...kuliErste, ...gelb.filter((p) => p.kind === "street" && p.weight < 1 && !da.has(p.id) && !drinAlle.has(p.id) && nebenKuli(p, MAX_GAP_M.major, () => true))];
   const rotDa = [...rot.filter((p) => !gelbe(p, o.rotM, () => true)), ...kuliDazu];
-  return { gelb: alle, rot: ohneKuliSchnipsel(alle, eineKuliLinie(rotDa, lat, o), lat) };
+  const kuli = eineKuliLinie(rotDa, lat, o);
+  return { gelb: alle, rot: ohneKuliSchnipsel(alle, [...kuli, ...kuliBisGelb(gelb, alle, kuli, o.stummelM * 2)], lat) };
+}
+
+/**
+ * Hidden yellow bits (at most `maxM` joined) between the end of a pen line and a drawn yellow line
+ * are drawn as pen line (Michi, 11.12. and 13.12.2026, Moltkestraße: the stub of the carriageway
+ * was hidden, the pen line stopped short of the junction). Whichever carriageway the pen line is on.
+ */
+function kuliBisGelb(gelb: readonly Piece[], gezeichnet: readonly Piece[], kuli: readonly Piece[], maxM: number): Piece[] {
+  const da = new Set([...gezeichnet, ...kuli].map((p) => p.id));
+  const versteckt = gelb.filter((p) => p.kind === "street" && !da.has(p.id));
+  if (versteckt.length === 0 || kuli.length === 0) return [];
+  const key = (c: LonLat) => `${c[0].toFixed(5)}:${c[1].toFixed(5)}`;
+  const enden = (l: readonly Piece[]) => new Set(l.flatMap((p) => [key(p.coords[0]!), key(p.coords[p.coords.length - 1]!)]));
+  const gelbEnden = enden(gezeichnet);
+  const kuliEnden = enden(kuli);
+  const eltern = versteckt.map((_, i) => i);
+  const wurzel = (i: number): number => {
+    while (eltern[i] !== i) i = eltern[i] = eltern[eltern[i]!]!;
+    return i;
+  };
+  const anEnde = new Map<string, number>();
+  versteckt.forEach((p, i) => {
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      const j = anEnde.get(key(c));
+      if (j === undefined) anEnde.set(key(c), i);
+      else eltern[wurzel(i)] = wurzel(j);
+    }
+  });
+  const laenge = new Map<number, number>();
+  const anGelb = new Set<number>();
+  const anKuli = new Set<number>();
+  versteckt.forEach((p, i) => {
+    const w = wurzel(i);
+    laenge.set(w, (laenge.get(w) ?? 0) + p.lengthM);
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      if (gelbEnden.has(key(c))) anGelb.add(w);
+      if (kuliEnden.has(key(c))) anKuli.add(w);
+    }
+  });
+  return versteckt.filter((_, i) => {
+    const w = wurzel(i);
+    return anGelb.has(w) && anKuli.has(w) && (laenge.get(w) ?? Infinity) <= maxM;
+  });
 }
 
 /**

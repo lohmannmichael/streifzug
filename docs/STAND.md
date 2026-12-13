@@ -5,6 +5,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 **Geltender Plan: `docs/PLAN-3.md` (Bauplan Fassung 3, Umbauplan).** Fassung 2 (`docs/PLAN.md`) gilt weiter für Zählregeln, Datenbasis und Design-System. Ältere Notizen: `docs/archiv/STAND-bis-2026-11-22.md`.
 
 ## Was läuft
+- Autofahrten folgen der Route (13.12., Abgleich-Version 30): keine Stummel an Auffahrten und Brücken, kein Radweg statt Straße, Kuli-Linie bis zur Kreuzung
 - Eine Kuli-Linie je Straße (12.12.): blau nur eine Fahrbahn, kein Radweg neben blauer Straße
 - Freising-Reise (11.12., Abgleich-Version 29): Pausen-Brücke über Nacht (bis 20 h), zweite Fahrbahn nur bei gleichem Straßennamen, Zipfel einer Fahrbahn an fremder Kuli-Linie blau statt gelb, einzelne Kuli-Schnipsel unter 50 m weg, Kartenkachel-Fehler werden nicht mehr als „leer“ gespeichert. 30 Prüffälle bestehen, durchgehend 36 von 75 (ohne die lange Fahrt). Details: `docs/entscheidungen.md`
 - Belastungstest (05.12.): `apps/web/src/werkzeuge/robust.ts` verschlechtert Michis Punkte (seltener, Lücken, Rauschen, Funklöcher) und misst Treffer, Zusatz und „durchgehend“. Nach Änderungen am Abgleich laufen lassen; Treffer bei „alle 20 s“ und „20 % fehlen“ sollen nicht unter 97 % fallen
@@ -48,6 +49,7 @@ Live: https://streifzug.pages.dev · Repo: lohmannmichael/streifzug · Umgebung 
 | F Neues | F1–F7 | alle erledigt (22.11.), Michi prüft am iPhone |
 
 ## Offene Fragen an Michi
+- 13.12.: Nach dem Neuöffnen die Fahrt Freising–München prüfen (Kreuz München-Süd, Schleife Unterhaching, Neustift)
 - 12.12.: Nach dem Neuöffnen prüfen: Freising nur eine blaue Linie je Straße, Isarstraße ohne gelben Gehweg, Innenstadt nach dem Senden
 - Abbiegespuren an der Kreuzung Aachener/Bonnstraße noch gelb: über die Kartendaten erkennen?
 - 29.11.: Polaroid im Dunkelmodus (helles Fotopapier) und Gelb, das mit dem Stift kommt, am iPhone prüfen

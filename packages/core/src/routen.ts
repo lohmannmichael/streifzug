@@ -26,12 +26,16 @@ export interface RoutenOptionen {
   anteil: number;
   /** Car rides: motorways and ramps belong to the network (Michi, 30.11.2026). */
   mitAutobahn?: boolean;
+  /** Car rides: no driving out a piece and straight back (Michi, 13.12.2026). */
+  ohneUmkehr?: boolean;
+  /** Paths count this many times their length (cars: the street, not the cycleway beside it; Isarstraße, 13.12.2026). */
+  pfadFaktor?: number;
 }
 
 export const ROUTEN_STANDARD: RoutenOptionen = { suchM: 30, kandidaten: 6, sigmaM: 10, betaM: 20, mindestM: 8, anteil: 0.6 };
 
 /** Distances from a node to all nodes reachable within `grenze` (Dijkstra), with the edge used to get there. */
-function vonKnoten(kanten: Kante[][], a: number, grenze: number) {
+function vonKnoten(kanten: Kante[][], a: number, grenze: number, pfadFaktor = 1) {
   const dist = new Map<number, number>([[a, 0]]);
   const vor = new Map<number, { von: number; kante: Kante }>();
   const offen: [number, number][] = [[0, a]];
@@ -43,7 +47,7 @@ function vonKnoten(kanten: Kante[][], a: number, grenze: number) {
     if (fertig.has(u) || d > grenze) continue;
     fertig.add(u);
     for (const k of kanten[u]!) {
-      const nd = d + k.laenge;
+      const nd = d + k.laenge * (k.pfad ? pfadFaktor : 1);
       if (nd <= grenze && nd < (dist.get(k.nach) ?? Infinity)) {
         dist.set(k.nach, nd);
         vor.set(k.nach, { von: u, kante: k });
@@ -87,11 +91,25 @@ export function routeAbgleich(pieces: readonly Piece[], fixes: readonly Fix[], o
       return;
     }
     let j = kette.at(-1)!.wert.indexOf(Math.max(...kette.at(-1)!.wert));
+    const teile: { start: number; kanten: Kante[] }[] = [];
     for (let t = kette.length - 1; t > 0; t--) {
       const i = kette[t]!.zurueck[j]!;
-      for (const k of kette[t]!.wege[j]![i] ?? []) bedeckt.set(k.stueck, (bedeckt.get(k.stueck) ?? 0) + k.laenge);
+      teile.push({ start: kette[t - 1]!.knoten[i]!, kanten: kette[t]!.wege[j]![i] ?? [] });
       j = i;
     }
+    // In driving order. Without U-turns (cars): a piece driven out and straight back is a detour
+    // to a point lying nearer a ramp, not the way (Michi, 13.12.2026: stubs at motorway junctions).
+    const stapel: { von: number; k: Kante }[] = [];
+    for (const { start, kanten } of teile.reverse()) {
+      let u = start;
+      for (const k of kanten) {
+        const oben = stapel.at(-1);
+        if (o.ohneUmkehr && oben && oben.k.stueck === k.stueck && oben.von === k.nach) stapel.pop();
+        else stapel.push({ von: u, k });
+        u = k.nach;
+      }
+    }
+    for (const { k } of stapel) bedeckt.set(k.stueck, (bedeckt.get(k.stueck) ?? 0) + k.laenge);
     kette = [];
   };
   // The last point the chain used (a point without streets nearby is skipped, Michi 05.12.2026:
@@ -111,7 +129,7 @@ export function routeAbgleich(pieces: readonly Piece[], fixes: readonly Fix[], o
     const luft = distanceM(zuletzt, p);
     zuletzt = p;
     const grenze = luft * 2 + 60;
-    const suche = vorher.knoten.map((a) => vonKnoten(kanten, a, grenze));
+    const suche = vorher.knoten.map((a) => vonKnoten(kanten, a, grenze, o.pfadFaktor));
     const wert: number[] = [];
     const zurueck: number[] = [];
     const wege: (Kante[] | null)[][] = [];
@@ -179,10 +197,59 @@ export function nebenAutobahn(pieces: readonly Piece[], gefahren: ReadonlySet<st
   return nebenher(pieces.filter((p) => p.kind !== "drive" && gefahren.has(p.id)), autobahn, NEBEN_AUTOBAHN_M);
 }
 
-/** Ids of `kandidaten` whose middle lies at most `maxM` beside a roughly parallel piece of `bezug`. */
-function nebenher(kandidaten: readonly Piece[], bezug: readonly Piece[], maxM: number): Set<string> {
+/** Pieces of a car ride this close to its route, but not on it, were only near the points. */
+const ABSEITS_ROUTE_M = 60;
+
+/**
+ * Car rides follow the route (Michi, 13.12.2026, Freising–München: "warum checkst du nicht, dass
+ * ich einfach den Weg gefahren bin"): the point matching also takes bridges crossing the motorway,
+ * the first bits of ramps and the other carriageway, all within 20 m of a point. Where the route
+ * matching found the way, those are taken out: every driven piece not on the route whose middle
+ * lies within 60 m of it, at any angle. Away from the route (where it broke off) nothing changes.
+ */
+export function abseitsDerRoute(pieces: readonly Piece[], gefahren: ReadonlySet<string>, route: ReadonlySet<string>): Set<string> {
+  const bezug = pieces.filter((p) => route.has(p.id));
+  const raus = nebenher(pieces.filter((p) => gefahren.has(p.id) && !route.has(p.id)), bezug, ABSEITS_ROUTE_M, true);
+  // A run of such streets that joins the line at two places stays: it fills a gap where the route
+  // took the lane beside it (A9, 13.12.2026). Stubs and bridges join it at one place or none.
+  const key = (c: LonLat) => `${c[0].toFixed(5)}:${c[1].toFixed(5)}`;
+  const bleibtEnden = new Set<string>();
+  for (const p of pieces) if (gefahren.has(p.id) && !raus.has(p.id)) for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) bleibtEnden.add(key(c));
+  // Streets and motorways only: a cycleway beside the road is no lane the car took.
+  const lauf = pieces.filter((p) => raus.has(p.id) && p.kind !== "path");
+  const eltern = lauf.map((_, i) => i);
+  const wurzel = (i: number): number => {
+    while (eltern[i] !== i) i = eltern[i] = eltern[eltern[i]!]!;
+    return i;
+  };
+  const anEnde = new Map<string, number>();
+  lauf.forEach((p, i) => {
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      const k = key(c);
+      const j = anEnde.get(k);
+      if (j === undefined) anEnde.set(k, i);
+      else eltern[wurzel(i)] = wurzel(j);
+    }
+  });
+  const anschluesse = new Map<number, Set<string>>();
+  lauf.forEach((p, i) => {
+    for (const c of [p.coords[0]!, p.coords[p.coords.length - 1]!]) {
+      const k = key(c);
+      if (!bleibtEnden.has(k)) continue;
+      const w = wurzel(i);
+      (anschluesse.get(w) ?? anschluesse.set(w, new Set()).get(w)!).add(k);
+    }
+  });
+  lauf.forEach((p, i) => {
+    if ((anschluesse.get(wurzel(i))?.size ?? 0) >= 2) raus.delete(p.id);
+  });
+  return raus;
+}
+
+/** Ids of `kandidaten` whose middle lies at most `maxM` beside a roughly parallel piece of `bezug` (any angle with `jederWinkel`). */
+function nebenher(kandidaten: readonly Piece[], bezug: readonly Piece[], maxM: number, jederWinkel = false): Set<string> {
   const raus = new Set<string>();
-  if (kandidaten.length === 0) return raus;
+  if (kandidaten.length === 0 || bezug.length === 0) return raus;
   const lat0 = kandidaten[0]!.mid[1];
   const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
   const xy = (c: LonLat): [number, number] => [c[0] * kx, c[1] * 111_195];
@@ -211,9 +278,10 @@ function nebenher(kandidaten: readonly Piece[], bezug: readonly Piece[], maxM: n
         for (const [u, v] of raster.get(`${cx + dx}:${cy + dy}`) ?? []) {
           const s = [v[0] - u[0], v[1] - u[1]];
           const sl = Math.hypot(s[0]!, s[1]!);
-          if (sl < 0.5 || Math.abs((r[0]! * s[0]! + r[1]! * s[1]!) / (rl * sl)) < cosMax) continue;
-          const t = ((m[0] - u[0]) * s[0]! + (m[1] - u[1]) * s[1]!) / (sl * sl);
-          if (t < 0 || t > 1) continue;
+          if (sl < 0.5 || (!jederWinkel && Math.abs((r[0]! * s[0]! + r[1]! * s[1]!) / (rl * sl)) < cosMax)) continue;
+          let t = ((m[0] - u[0]) * s[0]! + (m[1] - u[1]) * s[1]!) / (sl * sl);
+          if (jederWinkel) t = Math.min(1, Math.max(0, t));
+          else if (t < 0 || t > 1) continue;
           if (Math.hypot(m[0] - u[0] - t * s[0]!, m[1] - u[1] - t * s[1]!) <= maxM) {
             daneben = true;
             break;

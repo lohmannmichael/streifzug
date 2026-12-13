@@ -244,6 +244,20 @@ describe("eineLinieJeStrasse: Gelb und Kuli schließen aneinander an (Michi, 05.
   });
 });
 
+describe("eineLinieJeStrasse: Kuli-Linie bis zur Kreuzung (Michi, 13.12.2026: Moltkestraße)", () => {
+  it("draws the hidden bit of the eastern carriageway between the pen line and the junction as pen line", () => {
+    // Western carriageway stub yellow (walked), eastern one too; only the eastern one has a pen line north of it.
+    const west = linie("west", [50, 0], [50, 16], "street", 0.5);
+    const ost = linie("ost", [62, 0], [62, 16], "street", 0.5);
+    const rot = [linie("r1", [62, 16], [62, 40], "street", 0.5), linie("r2", [62, 40], [62, 65], "street", 0.5)];
+    // The main street with nodes where the carriageways meet it (as in the map data).
+    const haupt = [linie("h0", [0, 0], [50, 0]), linie("h50", [50, 0], [62, 0]), linie("h62", [62, 0], [100, 0])];
+    const r = eineLinieJeStrasse([...haupt, west, ost], rot, {}, () => false);
+    expect(ids(r.rot)).toContain("ost");
+    expect(ids(r.rot)).not.toContain("west");
+  });
+});
+
 describe("eineLinieJeStrasse: eine Kuli-Linie je Straße (Michi, 12.12.2026: Doppellinien in Freising)", () => {
   const nord = [0, 25, 50, 75].map((x) => stueck(`n${x}`, 12, "street", 0.5, x));
   const sued = [0, 25, 50, 75].map((x) => stueck(`s${x}`, -12, "street", 0.5, x));

@@ -1,4 +1,4 @@
-import { artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, strassenNebenGehwegen, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
+import { abseitsDerRoute, artJePunkt, orteMitPunkten, aktiveFolgen, folgenDerArt, eckenSchliessen, nachzeichnen, lueckenSchliessen, nebenAutobahn, nebenwegeOhneRoute, routeAbgleich, sackgassenGesehen, stummelEntfernen, pausenBruecke, PAUSENBRUECKE_OPTIONEN, strassenNebenGehwegen, pointInGeometry, seenByLegs, splitLegs, tileFor, TILE_ZOOM, type Fix, type Korrektur, type Piece, type PolygonGeometry, fahrbahnenErgaenzen } from "@streifzug/core";
 import { ortDatei } from "./ortDatei";
 import type { Region, Summe } from "./regionen";
 import { stueckeDerKachel, strassenName } from "./strassen";
@@ -28,7 +28,9 @@ import { stueckeDerKachel, strassenName } from "./strassen";
 // 25 (29.11.2026): a short dead end counts also when footpaths branch off at its entrance.
 // 26 (30.11.2026): car gaps traced along motorways too; streets beside a driven motorway left out.
 // 27 (05.12.2026): car rides by route matching, gaps closed; route matching skips points off the streets.
-const ABGLEICH_VERSION = 29;
+// 29 (11.12.2026): overnight pause bridge, same-name carriageways.
+// 30 (13.12.2026): car rides follow the route without U-turns; pieces only near the points beside it left out.
+const ABGLEICH_VERSION = 30;
 
 interface Flaeche {
   id: string;
@@ -168,8 +170,15 @@ export async function abgleichen(fixes: Fix[], locker: boolean, korrekturen: rea
   // Car rides are followed as one route too (Michi, 05.12.2026: the pen line had gaps at every
   // corner, points 70–100 m apart), and short gaps in it are closed.
   const autoFolgen = folgenDerArt(fixes, korrekturen, "gefahren");
-  for (const folge of autoFolgen) for (const id of routeAbgleich(alle, folge, { mitAutobahn: true })) if (!aktivIds.has(id)) gefahrenIds.add(id);
+  const autoRoute = new Set<string>();
+  for (const folge of autoFolgen) for (const id of routeAbgleich(alle, folge, { mitAutobahn: true, ohneUmkehr: true, pfadFaktor: 3 })) if (!aktivIds.has(id)) {
+    gefahrenIds.add(id);
+    autoRoute.add(id);
+  }
   for (const id of nebenAutobahn(alle, gefahrenIds)) gefahrenIds.delete(id);
+  // Where the route was found, the pen line is the route: no bridges, ramp starts or the other
+  // carriageway that were only near a point (Michi, 13.12.2026).
+  for (const id of abseitsDerRoute(alle, gefahrenIds, autoRoute)) gefahrenIds.delete(id);
   if (autoFolgen.length) for (const id of lueckenSchliessen(alle, gefahrenIds)) if (!aktivIds.has(id)) gefahrenIds.add(id);
   for (const id of eckenSchliessen(alle, aktivIds, zuFuss)) aktivIds.add(id);
   for (const id of lueckenSchliessen(alle, aktivIds)) aktivIds.add(id);

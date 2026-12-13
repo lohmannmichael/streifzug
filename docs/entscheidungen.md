@@ -1,5 +1,17 @@
 # Entscheidungen
 
+## 13.12.2026: Autofahrten folgen der gefahrenen Strecke
+- Michi (Bilder Freising–München): „Warum checkst du nicht, dass ich da einfach den Weg gefahren bin, kannst du das nicht bissl smarter machen?“ Stummel an Auffahrten, Brücken und Kreuzen, doppelte Linien auf der Autobahn, Schleife an der Münchner Straße (Unterhaching) voller Striche
+- Ursache: Die Kuli-Linie setzte sich aus drei Quellen zusammen: Straßen nahe an jedem einzelnen Punkt, nachgezeichnete Lücken, die zusammenhängende Route. Brücken, Anfänge von Auffahrten und die Gegenfahrbahn lagen nah an Punkten
+- Neu:
+  - Wo die Route gefunden ist, zählt bei Autofahrten nur sie: andere Stücke bis 60 m neben der Route fallen weg (`abseitsDerRoute`). Ausnahme: Ein Straßenstück, das zwei Teile der Linie verbindet, bleibt (die Route nahm dort die Spur daneben; A9)
+  - Die Route fährt kein Stück hin und sofort zurück (Abstecher zu einem Punkt nahe einer Auffahrt; `ohneUmkehr`)
+  - Rad- und Gehwege zählen für Autos dreimal so lang: Die Route nimmt die Straße, nicht den Radweg daneben (Isarstraße; ganz ohne Wege riss die Route an Parkplätzen und Gleisübergängen ab)
+  - Ein ausgeblendetes Stück (bis 60 m) zwischen dem Ende der Kuli-Linie und einer gelben Linie wird blau gezeichnet, auf welcher Fahrbahn auch immer (Moltkestraße)
+- Messung „durchgehend“: Blaue Wegstücke zählen jetzt mit (ein Übergang, den das Auto nimmt, gehört zur Linie). Alter und neuer Stand mit derselben Messung: Köln (ohne lange Fahrt) 36 → 37 von 75; Fahrt 13.12. 35 → 12 Teile, Köln–Freising 86 → 48, Rückweg 82 → 40
+- Prüffälle: 2 neue (Stummel und A995; Fahrt in höchstens 13 Teilen als Obergrenze)
+- Abgleich-Version 30
+
 ## 12.12.2026: Eine Kuli-Linie je Straße (Freising)
 - Michi: „Die Doppellinien sind doof“ (Bahnhofstraße, Landshuter Straße, Isarstraße), „der Gehweg da stört“ (Isarstraße). Innenstadt: Die Punkte hatte Overland noch nicht gesendet, kein Fehler
 - Ursache: Autofahrten wurden auf beide Fahrbahnen und auf den Rad-/Gehweg daneben gelegt, alles blau

@@ -138,7 +138,9 @@ const durchgehend = (von: string, bis: string, rest = 0): Pruefung => (plan) => 
   const punkte = plan.punkte.filter((q) => q.fix.t >= a && q.fix.t <= b && q.fix.acc <= 25).map((q): LonLat => [q.fix.lon, q.fix.lat]);
   if (punkte.length < 3) return `nur ${punkte.length} Punkte`;
   // Near the line through the points (car points lie 100 m apart; a piece between them is far from both).
-  const stuecke = [...plan.gelb, ...plan.rot].filter((p) => p.kind !== "path" && [p.mid, p.coords[0]!, p.coords.at(-1)!].some((c) => distanceToLineM(c, punkte) <= 25));
+  // Yellow paths are left out (sidewalks beside the street); a pen line over a path (a crossing
+  // the car took) is part of the line (13.12.2026).
+  const stuecke = [...plan.gelb.filter((p) => p.kind !== "path"), ...plan.rot].filter((p) => [p.mid, p.coords[0]!, p.coords.at(-1)!].some((c) => distanceToLineM(c, punkte) <= 25));
   // Union–find over pieces whose ends touch another piece (within 3 m).
   const eltern = stuecke.map((_, i) => i);
   const wurzel = (i: number): number => (eltern[i] === i ? i : (eltern[i] = wurzel(eltern[i]!)));
@@ -248,6 +250,8 @@ export const FAELLE: Fall[] = [
   { gemeldet: "05.12. Autofahrt Weiden-Nord", was: "Strecke vom 2.12. (15:09–15:21) durchgehend gezeichnet, ohne Lücken an den Ecken", pruefen: durchgehend("2026-12-02T14:09:00Z", "2026-12-02T14:21:20Z") },
   { gemeldet: "01.12. Kita", was: "Weg von der Ludwig-Jahn-Straße zur Kita bleibt gelb (Michi bestätigt)", pruefen: gezeichnet([6.8501, 50.9423], 6) },
   { gemeldet: "11.12. Freising, Alte Poststraße", was: "gelb vom Übernachten bis zum ersten Punkt am Morgen (Brücke über Nacht)", pruefen: alle(gezeichnet([11.75467, 48.4055]), gezeichnet([11.75549, 48.40583])) },
+  { gemeldet: "13.12. Autofahrt Freising–München", was: "Kuli-Linie folgt der gefahrenen Strecke: keine Stummel an Auffahrten und am Kreuz München-Süd, eine Linie auf der A995", pruefen: alle(keinKuli([11.59744, 48.08389], 3), keinKuli([11.59672, 48.0833], 3), keinKuli([11.66807, 48.03176], 3), eineKuliLinie([11.5977, 48.07])) },
+  { gemeldet: "13.12. Autofahrt Freising–München", was: "Strecke höchstens in 13 Teilen (vorher 28; mit Stücken anderer Tage daneben; Obergrenze, nur senken)", pruefen: durchgehend("2026-12-13T08:04:00Z", "2026-12-13T08:47:00Z", 12) },
   { gemeldet: "12.12. Freising, Doppellinien", was: "eine Kuli-Linie je Straße: Bahnhofstraße und Landshuter Straße ohne Radweg daneben, Isarstraße nur eine Fahrbahn", pruefen: alle(eineKuliLinie([11.7431, 48.398]), eineKuliLinie([11.7551, 48.405]), eineKuliLinie([11.7505, 48.4019])) },
   { gemeldet: "11.12. Freising, Wiesenthalstraße", was: "keine Stummel in Grottenau und Moltkestraße (keine zweite Fahrbahn)", pruefen: alle(nichtGezeichnet([11.75877, 48.40822], 3), nichtGezeichnet([11.75975, 48.40933], 3)) },
 ];
